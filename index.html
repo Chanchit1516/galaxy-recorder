@@ -1444,14 +1444,18 @@
                 durationSeconds: note.durationSeconds || 0,
                 template: note.template || 'meeting',
                 glossary: note.glossary || '',
+                pipelineMode: note.pipelineMode || 'two_stage',
+                status: note.status || 'completed',
                 audioMimeType: note.audioMimeType || 'audio/mp4',
                 audioFileName: note.audioFileName || 'recording.m4a',
                 audioStoredInOPFS: Boolean(note.audioStoredInOPFS),
                 fileUri: note.fileUri || null,
                 fileUriExpiresAt: note.fileUriExpiresAt || null,
+                compactTranscript: note.compactTranscript || '',
                 summaryData: note.summaryData,
                 speakerMap: note.speakerMap || {},
                 actionStates: note.actionStates || [],
+                tokenUsage: note.tokenUsage || null,
                 qaHistory: note.qaHistory || []
             };
             if (includeAudioBuffer && note.audioBuffer instanceof ArrayBuffer) {
@@ -1664,12 +1668,17 @@
                     : (note.status === 'pending_api'
                         ? `<span class="px-1.5 py-0.5 rounded bg-paper-border/60 dark:bg-graphite-border/60 text-paper-muted dark:text-graphite-muted font-semibold">เสียงสำรอง</span>`
                         : '');
+                const u = note.tokenUsage;
+                const costTag = (u && (u.stage1 || u.stage2) && Number.isFinite(u.estimatedThb))
+                    ? `<span class="px-1.5 py-0.5 rounded bg-sage/15 text-sage font-semibold">~฿${u.estimatedThb.toFixed(2)}</span>`
+                    : '';
                 card.innerHTML = `
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center flex-wrap gap-1.5 mb-1 font-mono text-[10px] text-paper-muted dark:text-graphite-muted">
                                 <span class="px-1.5 py-0.5 rounded bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-paper-ink dark:text-graphite-ink font-semibold">${tpl.label}</span>
                                 ${statusTag}
+                                ${costTag}
                                 <span>${dateStr}</span>
                             </div>
                             <h3 class="text-sm font-bold line-clamp-1">${escapeHtml(note.title)}</h3>
@@ -4062,8 +4071,21 @@ ${compactTranscript}`;
                     const costStr = Number.isFinite(u.estimatedThb) ? `~฿${u.estimatedThb.toFixed(2)}` : '';
                     usageBadge.textContent = `${costStr}${costStr && totTok ? ' · ' : ''}${totTok ? formatCompactTokens(totTok) + ' tok' : ''}`;
                     usageBadge.classList.remove('hidden');
+                    usageBadge.classList.add('cursor-pointer', 'hover:opacity-80');
+                    usageBadge.title = 'แตะเพื่อดูรายละเอียด Token แยก Stage 1 / Stage 2';
+                    usageBadge.onclick = () => {
+                        const s1Str = u.stage1
+                            ? `S1 (${shortModelName(u.stage1Model || '')}): In ${formatCompactTokens(u.stage1.promptTokenCount)} / Out ${formatCompactTokens(u.stage1.candidatesTokenCount)}`
+                            : '';
+                        const s2Str = u.stage2
+                            ? `S2 (${shortModelName(u.stage2Model || '')}): In ${formatCompactTokens(u.stage2.promptTokenCount)} / Out ${formatCompactTokens((u.stage2.candidatesTokenCount || 0) + (u.stage2.thoughtsTokenCount || 0))}`
+                            : '';
+                        const parts = [s1Str, s2Str].filter(Boolean).join(' | ');
+                        showToast(`${costStr} (${parts})`, 'info');
+                    };
                 } else {
                     usageBadge.classList.add('hidden');
+                    usageBadge.onclick = null;
                 }
             }
 
