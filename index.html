@@ -1373,7 +1373,16 @@
                         return;
                     }
 
-                    if (recordSource === 'meeting') {
+                    if (recordSource === 'teams_only') {
+                        // Direct stream capture (no WebAudio routing needed when there's only 1 source)
+                        if (prebuiltAudioCtx && prebuiltAudioCtx.state !== 'closed') {
+                            prebuiltAudioCtx.close().catch(() => {});
+                        }
+                        prebuiltAudioCtx = null;
+                        audioContext = null;
+                        micStream = null;
+                        audioStream = new MediaStream(displayAudioTracks);
+                    } else {
                         try {
                             micStream = await navigator.mediaDevices.getUserMedia({
                                 audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -1383,35 +1392,33 @@
                             micStream = null;
                             showToast('ไม่สามารถเข้าถึงไมโครโฟน จะบันทึกเฉพาะเสียงจาก MS Teams', 'info');
                         }
-                    } else {
-                        micStream = null;
+
+                        if (prebuiltAudioCtx.state === 'suspended') {
+                            await prebuiltAudioCtx.resume().catch(() => {});
+                        }
+                        prebuiltAnalyser = prebuiltAudioCtx.createAnalyser();
+                        prebuiltAnalyser.fftSize = 128;
+
+                        const mixedDest = prebuiltAudioCtx.createMediaStreamDestination();
+
+                        const tabSource = prebuiltAudioCtx.createMediaStreamSource(new MediaStream(displayAudioTracks));
+                        tabSource.connect(mixedDest);
+                        tabSource.connect(prebuiltAnalyser);
+
+                        if (micStream && micStream.getAudioTracks().length > 0) {
+                            const micSource = prebuiltAudioCtx.createMediaStreamSource(micStream);
+                            micSource.connect(mixedDest);
+                            micSource.connect(prebuiltAnalyser);
+                        }
+
+                        // Connect analyser -> 0-gain -> destination so Chromium/Dia actively clocks the graph
+                        const silentGain = prebuiltAudioCtx.createGain();
+                        silentGain.gain.value = 0;
+                        prebuiltAnalyser.connect(silentGain);
+                        silentGain.connect(prebuiltAudioCtx.destination);
+
+                        audioStream = mixedDest.stream;
                     }
-
-                    if (prebuiltAudioCtx.state === 'suspended') {
-                        await prebuiltAudioCtx.resume().catch(() => {});
-                    }
-                    prebuiltAnalyser = prebuiltAudioCtx.createAnalyser();
-                    prebuiltAnalyser.fftSize = 128;
-
-                    const mixedDest = prebuiltAudioCtx.createMediaStreamDestination();
-
-                    const tabSource = prebuiltAudioCtx.createMediaStreamSource(new MediaStream(displayAudioTracks));
-                    tabSource.connect(mixedDest);
-                    tabSource.connect(prebuiltAnalyser);
-
-                    if (micStream && micStream.getAudioTracks().length > 0) {
-                        const micSource = prebuiltAudioCtx.createMediaStreamSource(micStream);
-                        micSource.connect(mixedDest);
-                        micSource.connect(prebuiltAnalyser);
-                    }
-
-                    // Connect analyser -> 0-gain -> destination so Chromium/Dia actively clocks the graph
-                    const silentGain = prebuiltAudioCtx.createGain();
-                    silentGain.gain.value = 0;
-                    prebuiltAnalyser.connect(silentGain);
-                    silentGain.connect(prebuiltAudioCtx.destination);
-
-                    audioStream = mixedDest.stream;
 
                     // If user clicks "Stop sharing" in browser floating bar, auto-stop & summarize
                     displayAudioTracks[0].addEventListener('ended', () => {
@@ -1423,7 +1430,15 @@
                     });
                 }
 
-                const mimeType = getSupportedMimeType();
+                // Prefer webm/opus for desktop Teams capture (more reliable than mp4 on mixed/tab streams)
+                let mimeType = getSupportedMimeType();
+                if ((recordSource === 'meeting' || recordSource === 'teams_only') && typeof MediaRecorder !== 'undefined') {
+                    if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+                        mimeType = 'audio/webm;codecs=opus';
+                    } else if (MediaRecorder.isTypeSupported('audio/webm')) {
+                        mimeType = 'audio/webm';
+                    }
+                }
                 mediaRecorder = new MediaRecorder(audioStream, mimeType ? { mimeType } : {});
                 const actualMime = mediaRecorder.mimeType || mimeType || 'audio/mp4';
 
