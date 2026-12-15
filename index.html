@@ -392,7 +392,8 @@
     </div>
 
     <!-- ================================================================= -->
-    <!-- VIEW 2: 3-STEP PROCESSING OVERLAY                                 -->
+    <!-- ================================================================= -->
+    <!-- VIEW 2: 4-STEP PROCESSING OVERLAY                                 -->
     <!-- ================================================================= -->
     <div id="viewProcessing" class="fixed inset-0 z-50 hidden bg-paper-bg/95 dark:bg-graphite-bg/95 backdrop-blur-md flex items-center justify-center p-5">
         <div class="w-full max-w-sm bg-paper-card dark:bg-graphite-card rounded-2xl border border-paper-border dark:border-graphite-border p-6 space-y-5">
@@ -401,16 +402,16 @@
                     <span class="w-2 h-2 rounded-full bg-vermilion dark:bg-vermilion-dark led-blink"></span>
                     <span class="font-mono text-xs font-bold uppercase tracking-wider">PROCESSING AUDIO</span>
                 </div>
-                <span id="procModelBadge" class="font-mono text-[10px] text-paper-muted dark:text-graphite-muted"></span>
+                <span id="procModelBadge" class="font-mono text-[10px] text-paper-muted dark:text-graphite-muted truncate max-w-[170px]"></span>
             </div>
 
             <p id="processingFileName" class="font-mono text-xs text-paper-muted dark:text-graphite-muted truncate"></p>
 
-            <!-- 3-Step List -->
-            <div class="space-y-4">
+            <!-- 4-Step List -->
+            <div class="space-y-3.5">
                 <div id="step1Row" class="space-y-1.5">
                     <div class="flex items-center justify-between text-xs">
-                        <span class="font-mono font-semibold"><span id="step1Mark" class="text-vermilion dark:text-vermilion-dark">01</span> // อัปโหลดไฟล์เสียง</span>
+                        <span class="font-mono font-semibold"><span id="step1Mark" class="text-vermilion dark:text-vermilion-dark">01</span> // เตรียม &amp; อัปโหลดเสียง</span>
                         <span id="uploadPercentText" class="font-mono font-bold">0%</span>
                     </div>
                     <p id="uploadChunkDetail" class="text-[11px] font-mono text-paper-muted dark:text-graphite-muted">กำลังเตรียมข้อมูล...</p>
@@ -420,13 +421,18 @@
                 </div>
 
                 <div id="step2Row" class="opacity-35 transition-opacity">
-                    <div class="text-xs font-mono font-semibold"><span id="step2Mark">02</span> // วิเคราะห์เสียง &amp; แยกผู้พูด</div>
-                    <p class="text-[11px] text-paper-muted dark:text-graphite-muted mt-0.5">ถอดเสียงพร้อมระบุเวลา (Speaker Diarization)</p>
+                    <div class="text-xs font-mono font-semibold"><span id="step2Mark">02</span> // <span id="step2Title">Stage 1: ถอดเสียง &amp; แยกผู้พูด</span></div>
+                    <p id="step2Detail" class="text-[11px] text-paper-muted dark:text-graphite-muted mt-0.5">Speaker Diarization + Compact Transcript</p>
                 </div>
 
                 <div id="step3Row" class="opacity-35 transition-opacity">
-                    <div class="text-xs font-mono font-semibold"><span id="step3Mark">03</span> // จัดโครงสร้างสรุป 5 หัวข้อ</div>
-                    <p class="text-[11px] text-paper-muted dark:text-graphite-muted mt-0.5">แนบหลักฐานเวลา [MM:SS] ทุกประเด็น</p>
+                    <div class="text-xs font-mono font-semibold"><span id="step3Mark">03</span> // <span id="step3Title">Stage 2: วิเคราะห์ &amp; สรุป 5 หัวข้อ</span></div>
+                    <p id="step3Detail" class="text-[11px] text-paper-muted dark:text-graphite-muted mt-0.5">สรุปจาก Text พร้อมหลักฐานเวลา [MM:SS]</p>
+                </div>
+
+                <div id="step4Row" class="opacity-35 transition-opacity">
+                    <div class="text-xs font-mono font-semibold"><span id="step4Mark">04</span> // บันทึกลงเครื่อง</div>
+                    <p id="step4Detail" class="text-[11px] text-paper-muted dark:text-graphite-muted mt-0.5">IndexedDB / OPFS Offline Storage</p>
                 </div>
             </div>
 
@@ -511,6 +517,7 @@
                     <span id="wsDate"></span>
                     <span>/</span>
                     <span id="wsDuration"></span>
+                    <span id="wsUsageBadge" class="hidden px-1.5 py-0.5 rounded bg-sage/15 text-sage font-semibold"></span>
                 </div>
             </div>
 
@@ -536,6 +543,20 @@
             <!-- TAB 1: 5-SECTION EVIDENCE-LINKED BRIEF                    -->
             <!-- ========================================================= -->
             <div id="wsBriefView" class="space-y-4">
+
+                <!-- Stage 2 Recovery Banner (shown if Stage 1 succeeded but Stage 2 failed/pending) -->
+                <div id="wsStage2RetryBanner" class="hidden rounded-2xl p-4 bg-amber-500/10 border border-amber-500/30 space-y-2.5">
+                    <div class="flex items-start gap-2.5">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+                        <div class="flex-1 text-xs leading-relaxed">
+                            <p id="wsStage2RetryTitle" class="font-semibold text-amber-800 dark:text-amber-300">บันทึกเสียงและถอดเสียง Stage 1 สำเร็จแล้ว แต่ขั้นตอนสรุป Stage 2 ยังไม่สมบูรณ์</p>
+                            <p id="wsStage2RetryDesc" class="text-[11px] text-amber-700/90 dark:text-amber-300/80 mt-0.5">คุณสามารถกดปุ่มด้านล่างเพื่อสรุปจาก Transcript เดิมได้ทันทีโดยไม่ต้องอัปโหลดเสียงใหม่</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="retryCurrentNoteStage2()" class="w-full py-2.5 rounded-xl bg-vermilion dark:bg-vermilion-dark text-white text-xs font-semibold active:scale-95 transition">
+                        รันสรุป Stage 2 อีกครั้ง (0 Audio Cost)
+                    </button>
+                </div>
 
                 <!-- 01 // TL;DR -->
                 <article class="bg-paper-card dark:bg-graphite-card rounded-2xl p-5 border border-paper-border dark:border-graphite-border space-y-2.5">
@@ -697,10 +718,42 @@
             </div>
 
             <!-- Model ID Setting -->
+            <!-- Pipeline Routing Mode -->
             <div class="space-y-2">
-                <label for="modelIdInput" class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">GEMINI MODEL ID</label>
-                <input type="text" id="modelIdInput" placeholder="gemini-3.5-flash-lite" class="w-full px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-xs focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
+                <div class="flex items-center justify-between">
+                    <label class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">PIPELINE ROUTING</label>
+                    <span class="text-[10px] text-sage font-mono font-semibold">แนะนำ: Two-Stage</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" onclick="selectPipelineMode('two_stage')" data-pipe-btn="two_stage" class="pipe-btn py-2 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border">Two-Stage (ประหยัด)</button>
+                    <button type="button" onclick="selectPipelineMode('single_stage')" data-pipe-btn="single_stage" class="pipe-btn py-2 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border">Single-Stage (เดิม)</button>
+                </div>
+                <p class="text-[11px] text-paper-muted dark:text-graphite-muted leading-relaxed">
+                    <strong>Two-Stage:</strong> แยกถอดเสียงด้วยโมเดลเบา (Stage 1) แล้วส่งเฉพาะ Text ไปสรุปด้วยโมเดลฉลาด (Stage 2) ประหยัดงบ ~85–94%
+                </p>
+            </div>
+
+            <!-- Stage 1 Model Setting (Shown in Two-Stage) -->
+            <div id="stage1SettingsBox" class="space-y-2 p-3 rounded-xl bg-paper-bg/70 dark:bg-graphite-bg/70 border border-paper-border dark:border-graphite-border">
+                <label for="stage1ModelInput" class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">STAGE 1 // ASR &amp; DIARIZATION MODEL</label>
+                <input type="text" id="stage1ModelInput" placeholder="gemini-3.5-flash-lite" class="w-full px-3 py-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-xs focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
                 <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="pickStage1Chip('gemini-3.5-flash-lite')" class="px-2 py-1 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-3.5-flash-lite</button>
+                    <button type="button" onclick="pickStage1Chip('gemini-2.5-flash-lite')" class="px-2 py-1 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-2.5-flash-lite</button>
+                    <button type="button" onclick="pickStage1Chip('gemini-2.5-flash')" class="px-2 py-1 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-2.5-flash</button>
+                </div>
+                <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer select-none">
+                    <span class="text-[11px] font-medium">ปิด Thinking Stage 1 (budget=0 / ประหยัดสุด)</span>
+                    <input type="checkbox" id="stage1ThinkOffToggle" class="w-4 h-4 rounded accent-[#2F6F4E]">
+                </label>
+            </div>
+
+            <!-- Stage 2 / Main Model ID Setting -->
+            <div class="space-y-2">
+                <label id="modelIdLabel" for="modelIdInput" class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">STAGE 2 // SUMMARY &amp; Q&amp;A MODEL</label>
+                <input type="text" id="modelIdInput" placeholder="gemini-4-hydrogen" class="w-full px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-xs focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="pickModelChip('gemini-4-hydrogen')" class="px-2.5 py-1 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-4-hydrogen</button>
                     <button type="button" onclick="pickModelChip('gemini-3.5-flash-lite')" class="px-2.5 py-1 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-3.5-flash-lite</button>
                     <button type="button" onclick="pickModelChip('gemini-3-flash-preview')" class="px-2.5 py-1 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-3-flash-preview</button>
                     <button type="button" onclick="pickModelChip('gemini-2.5-pro')" class="px-2.5 py-1 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-2.5-pro</button>
@@ -710,16 +763,17 @@
             <!-- Thinking Level Setting -->
             <div class="space-y-2">
                 <div class="flex items-center justify-between">
-                    <label class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">THINKING LEVEL</label>
+                    <label id="thinkingLevelLabel" class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">THINKING LEVEL (STAGE 2)</label>
                     <span class="text-[10px] text-sage font-mono font-semibold">แนะนำ: low</span>
                 </div>
-                <div class="grid grid-cols-3 gap-1.5">
-                    <button type="button" onclick="selectThinkingLevel('low')" data-think-btn="low" class="think-btn py-2 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border">low (ประหยัด)</button>
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" onclick="selectThinkingLevel('off')" data-think-btn="off" class="think-btn py-2 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border">off</button>
+                    <button type="button" onclick="selectThinkingLevel('low')" data-think-btn="low" class="think-btn py-2 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border">low</button>
                     <button type="button" onclick="selectThinkingLevel('medium')" data-think-btn="medium" class="think-btn py-2 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border">medium</button>
                     <button type="button" onclick="selectThinkingLevel('high')" data-think-btn="high" class="think-btn py-2 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border">high</button>
                 </div>
                 <p class="text-[11px] text-paper-muted dark:text-graphite-muted leading-relaxed">
-                    กำหนดระดับการคิดของ AI (<code class="font-mono">low</code> ลดค่า Output/Thinking Token ได้มากโดยความแม่นยำในการสรุปยังใกล้เคียงเดิม)
+                    กำหนดระดับการคิดของโมเดลสรุป (<code class="font-mono">low</code> แม่นยำและคุ้มค่าที่สุดสำหรับสรุปข้อความ)
                 </p>
             </div>
 
@@ -836,6 +890,10 @@
             <h3 class="font-mono text-sm font-bold uppercase tracking-wider">RENAME SPEAKER</h3>
             <p class="text-xs text-paper-muted dark:text-graphite-muted">ชื่อใหม่จะอัปเดตทั้งในหน้าสรุปและหน้าถอดเสียงทันที</p>
             <input type="text" id="renameSpeakerInput" placeholder="เช่น คุณโอ๊ต, หัวหน้าทีม..." class="w-full px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-sm focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
+            <label class="flex items-center gap-2 text-xs text-paper-muted dark:text-graphite-muted cursor-pointer select-none">
+                <input type="checkbox" id="renameCascadeToggle" checked class="w-4 h-4 rounded accent-[#2F6F4E]">
+                <span>แทนที่ชื่อนี้ใน Action Items และข้อความสรุปด้วย</span>
+            </label>
             <div class="flex gap-2">
                 <button onclick="closeRenameSpeakerModal()" class="flex-1 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold">ยกเลิก</button>
                 <button onclick="confirmRenameSpeaker()" class="flex-1 py-2.5 rounded-xl bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg text-xs font-semibold">บันทึก</button>
@@ -879,8 +937,13 @@
         const LS_THEME = 'mono_brief_theme';
         const LS_SUMMARY_ONLY = 'mono_brief_summary_only';
         const LS_THINKING_LEVEL = 'mono_brief_thinking_level';
+        const LS_PIPELINE_MODE = 'mono_brief_pipeline_mode';
+        const LS_STAGE1_MODEL = 'mono_brief_stage1_model';
+        const LS_STAGE1_THINK_OFF = 'mono_brief_stage1_think_off';
         const LS_FALLBACK_NOTES = 'mono_brief_notes_fallback_v2';
-        const DEFAULT_MODEL_ID = 'gemini-3.5-flash-lite';
+        const DEFAULT_PIPELINE_MODE = 'two_stage';
+        const DEFAULT_STAGE1_MODEL = 'gemini-3.5-flash-lite';
+        const DEFAULT_MODEL_ID = 'gemini-4-hydrogen';
         const DEFAULT_THINKING_LEVEL = 'low';
         const INLINE_THRESHOLD_BYTES = 15 * 1024 * 1024; // 15 MB
         const CHUNK_SIZE_BYTES = 8 * 1024 * 1024;        // 8 MB chunks
@@ -1045,6 +1108,20 @@
             if (badge) badge.classList.toggle('hidden', !enabled);
         }
 
+        function getPipelineMode() {
+            const m = localStorage.getItem(LS_PIPELINE_MODE);
+            return (m === 'single_stage' || m === 'two_stage') ? m : DEFAULT_PIPELINE_MODE;
+        }
+
+        function getStage1ModelId() {
+            return (localStorage.getItem(LS_STAGE1_MODEL) || DEFAULT_STAGE1_MODEL).trim() || DEFAULT_STAGE1_MODEL;
+        }
+
+        function isStage1ThinkingOff() {
+            const v = localStorage.getItem(LS_STAGE1_THINK_OFF);
+            return v === null ? true : v === '1';
+        }
+
         function getActiveModelId() {
             return (localStorage.getItem(LS_MODEL_ID) || DEFAULT_MODEL_ID).trim() || DEFAULT_MODEL_ID;
         }
@@ -1055,13 +1132,39 @@
 
         function getActiveThinkingLevel() {
             const val = (localStorage.getItem(LS_THINKING_LEVEL) || DEFAULT_THINKING_LEVEL).toLowerCase();
-            return (val === 'low' || val === 'medium' || val === 'high') ? val : DEFAULT_THINKING_LEVEL;
+            return (val === 'off' || val === 'low' || val === 'medium' || val === 'high') ? val : DEFAULT_THINKING_LEVEL;
         }
 
         let pendingThinkingLevel = DEFAULT_THINKING_LEVEL;
+        let pendingPipelineMode = DEFAULT_PIPELINE_MODE;
+
+        function selectPipelineMode(mode) {
+            pendingPipelineMode = mode === 'single_stage' ? 'single_stage' : 'two_stage';
+            updatePipelineButtonsUI();
+        }
+
+        function updatePipelineButtonsUI() {
+            document.querySelectorAll('.pipe-btn').forEach(btn => {
+                const active = btn.dataset.pipeBtn === pendingPipelineMode;
+                btn.className = active
+                    ? 'pipe-btn py-2 rounded-xl text-xs font-semibold bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg border border-paper-ink dark:border-graphite-ink'
+                    : 'pipe-btn py-2 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border text-paper-muted dark:text-graphite-muted';
+            });
+            const s1Box = document.getElementById('stage1SettingsBox');
+            const mLabel = document.getElementById('modelIdLabel');
+            const tLabel = document.getElementById('thinkingLevelLabel');
+            const isTwo = pendingPipelineMode === 'two_stage';
+            if (s1Box) s1Box.classList.toggle('hidden', !isTwo);
+            if (mLabel) mLabel.textContent = isTwo ? 'STAGE 2 // SUMMARY & Q&A MODEL' : 'GEMINI MODEL ID';
+            if (tLabel) tLabel.textContent = isTwo ? 'THINKING LEVEL (STAGE 2)' : 'THINKING LEVEL';
+        }
+
+        function pickStage1Chip(modelName) {
+            document.getElementById('stage1ModelInput').value = modelName;
+        }
 
         function selectThinkingLevel(level) {
-            pendingThinkingLevel = (level === 'low' || level === 'medium' || level === 'high') ? level : DEFAULT_THINKING_LEVEL;
+            pendingThinkingLevel = (level === 'off' || level === 'low' || level === 'medium' || level === 'high') ? level : DEFAULT_THINKING_LEVEL;
             updateThinkingButtonsUI();
         }
 
@@ -1074,18 +1177,60 @@
             });
         }
 
-        function buildThinkingConfig(modelId) {
-            const level = getActiveThinkingLevel();
-            if ((modelId || '').toLowerCase().includes('2.5')) {
+        function buildThinkingConfig(modelId, levelOverride = null) {
+            const level = (levelOverride || getActiveThinkingLevel()).toLowerCase();
+            const m = (modelId || '').toLowerCase();
+            if (level === 'off') {
+                if (m.includes('2.5')) return { thinkingBudget: 0 };
+                return { thinkingLevel: 'minimal' };
+            }
+            if (m.includes('2.5')) {
                 const budget = level === 'low' ? 1024 : level === 'medium' ? 4096 : 8192;
                 return { thinkingBudget: budget };
             }
             return { thinkingLevel: level };
         }
 
+        function estimateModelRatesUsdPer1M(modelId) {
+            const m = (modelId || '').toLowerCase();
+            if (m.includes('flash-lite') || m.includes('lite')) {
+                return { inRate: 0.10, outRate: 0.40 };
+            }
+            if (m.includes('flash')) {
+                return { inRate: 0.50, outRate: 2.50 };
+            }
+            // Pro / Hydrogen / Flagship tier estimate
+            return { inRate: 1.25, outRate: 10.00 };
+        }
+
+        function computeStageCostUsd(modelId, usageMeta) {
+            if (!usageMeta) return 0;
+            const { inRate, outRate } = estimateModelRatesUsdPer1M(modelId);
+            const promptTok = usageMeta.promptTokenCount || 0;
+            const candTok = usageMeta.candidatesTokenCount || 0;
+            const thinkTok = usageMeta.thoughtsTokenCount || 0;
+            return (promptTok / 1e6) * inRate + ((candTok + thinkTok) / 1e6) * outRate;
+        }
+
+        function formatCompactTokens(n) {
+            if (!n) return '0';
+            if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+            if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+            return String(n);
+        }
+
+        function shortModelName(m) {
+            return (m || '').replace(/^gemini-/, '').replace(/-preview$/, '');
+        }
+
         function updateActiveModelTag() {
             const el = document.getElementById('activeModelTag');
-            if (el) el.textContent = `${getActiveModelId()} · ${getActiveThinkingLevel()}`;
+            if (!el) return;
+            if (getPipelineMode() === 'two_stage') {
+                el.textContent = `2-STAGE: ${shortModelName(getStage1ModelId())} → ${shortModelName(getActiveModelId())} · ${getActiveThinkingLevel()}`;
+            } else {
+                el.textContent = `1-STAGE: ${shortModelName(getActiveModelId())} · ${getActiveThinkingLevel()}`;
+            }
         }
 
         function uint8ToBase64Url(bytes) {
@@ -1514,11 +1659,17 @@
                 const card = document.createElement('div');
                 card.onclick = () => openWorkspace(note.id);
                 card.className = 'bg-paper-card dark:bg-graphite-card rounded-2xl p-4 border border-paper-border dark:border-graphite-border hover:border-paper-ink dark:hover:border-graphite-ink cursor-pointer active:scale-[0.99] transition space-y-2';
+                const statusTag = note.status === 'stage1_done'
+                    ? `<span class="px-1.5 py-0.5 rounded bg-vermilion/15 text-vermilion dark:text-vermilion-dark font-semibold">รอสรุป S2</span>`
+                    : (note.status === 'pending_api'
+                        ? `<span class="px-1.5 py-0.5 rounded bg-paper-border/60 dark:bg-graphite-border/60 text-paper-muted dark:text-graphite-muted font-semibold">เสียงสำรอง</span>`
+                        : '');
                 card.innerHTML = `
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2 mb-1 font-mono text-[10px] text-paper-muted dark:text-graphite-muted">
+                            <div class="flex items-center flex-wrap gap-1.5 mb-1 font-mono text-[10px] text-paper-muted dark:text-graphite-muted">
                                 <span class="px-1.5 py-0.5 rounded bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-paper-ink dark:text-graphite-ink font-semibold">${tpl.label}</span>
+                                ${statusTag}
                                 <span>${dateStr}</span>
                             </div>
                             <h3 class="text-sm font-bold line-clamp-1">${escapeHtml(note.title)}</h3>
@@ -2556,6 +2707,96 @@
             }
         }
 
+        let mp4BoxLoadPromise = null;
+        function ensureMp4BoxLoaded() {
+            if (typeof MP4Box !== 'undefined') return Promise.resolve();
+            if (mp4BoxLoadPromise) return mp4BoxLoadPromise;
+            mp4BoxLoadPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js';
+                s.onload = () => resolve();
+                s.onerror = () => reject(new Error('ไม่สามารถโหลดตัวแยกเสียงวิดีโอ (MP4Box) ได้'));
+                document.head.appendChild(s);
+            });
+            return mp4BoxLoadPromise;
+        }
+
+        async function extractAudioTrackIfVideo(file) {
+            const isVideoCandidate = (file.type && file.type.startsWith('video/')) || /\.(mp4|mov|m4v)$/i.test(file.name);
+            if (!isVideoCandidate) return { blob: file, mimeType: file.type || '', fileName: file.name };
+
+            showToast('ตรวจพบไฟล์วิดีโอ — กำลังแยกเฉพาะแทร็กเสียงเพื่อประหยัด Token...', 'info');
+            await ensureMp4BoxLoaded();
+
+            return new Promise((resolve, reject) => {
+                const mp4boxfile = MP4Box.createFile();
+                let audioTrack = null;
+                let hasVideoTrack = false;
+                const audioChunksOut = [];
+                let finalized = false;
+
+                mp4boxfile.onError = (e) => {
+                    if (!finalized) { finalized = true; reject(new Error(String(e || 'MP4 parse error'))); }
+                };
+
+                mp4boxfile.onReady = (info) => {
+                    hasVideoTrack = (info.videoTracks || []).length > 0;
+                    audioTrack = (info.audioTracks || [])[0] || null;
+                    if (!audioTrack) {
+                        if (!finalized) { finalized = true; reject(new Error('ไม่พบแทร็กเสียงในไฟล์วิดีโอนี้')); }
+                        return;
+                    }
+                    if (!hasVideoTrack) {
+                        // Already audio-only MP4
+                        finalized = true;
+                        resolve({ blob: file, mimeType: 'audio/mp4', fileName: file.name });
+                        return;
+                    }
+                    mp4boxfile.setSegmentOptions(audioTrack.id, null, { nbSamples: 500 });
+                    const initSegs = mp4boxfile.initializeSegmentation();
+                    initSegs.forEach(seg => {
+                        if (seg?.buffer) audioChunksOut.push(seg.buffer);
+                    });
+                    mp4boxfile.start();
+                };
+
+                mp4boxfile.onSegment = (id, user, buffer) => {
+                    if (buffer) audioChunksOut.push(buffer);
+                };
+
+                const chunkSize = 4 * 1024 * 1024;
+                let offset = 0;
+
+                const pumpNextChunk = async () => {
+                    try {
+                        while (offset < file.size && !finalized) {
+                            const slice = file.slice(offset, Math.min(offset + chunkSize, file.size));
+                            const buf = await slice.arrayBuffer();
+                            buf.fileStart = offset;
+                            offset += buf.byteLength;
+                            mp4boxfile.appendBuffer(buf);
+                        }
+                        if (!finalized) {
+                            mp4boxfile.flush();
+                            finalized = true;
+                            if (audioChunksOut.length === 0) {
+                                reject(new Error('ไม่สามารถแยกแทร็กเสียงออกจากวิดีโอได้'));
+                                return;
+                            }
+                            const audioBlob = new Blob(audioChunksOut, { type: 'audio/mp4' });
+                            const outName = file.name.replace(/\.(mp4|mov|m4v)$/i, '') + '_audio.m4a';
+                            const savedPct = Math.max(0, Math.round((1 - audioBlob.size / file.size) * 100));
+                            showToast(`แยกเสียงสำเร็จ! ลดขนาดไฟล์ลง ${savedPct}% (ไม่เสีย Video Tokens)`, 'success');
+                            resolve({ blob: audioBlob, mimeType: 'audio/mp4', fileName: outName });
+                        }
+                    } catch (err) {
+                        if (!finalized) { finalized = true; reject(err); }
+                    }
+                };
+                pumpNextChunk();
+            });
+        }
+
         async function handleFileImport(event) {
             const files = Array.from(event.target.files || []);
             event.target.value = '';
@@ -2595,54 +2836,97 @@
                 } catch {}
             }
 
+            let targetBlob = file;
             let mimeType = file.type;
+            let targetName = file.name;
+
             if (mimeType && !mimeType.startsWith('audio/') && !mimeType.startsWith('video/') && mimeType !== 'application/octet-stream') {
-                showToast('กรุณาเลือกไฟล์เสียง (.m4a, .mp3, .wav, .webm), ไฟล์ .zip หรือ brief.json', 'error');
+                showToast('กรุณาเลือกไฟล์เสียง (.m4a, .mp3, .wav, .webm), วิดีโอ (.mp4, .mov), ไฟล์ .zip หรือ brief.json', 'error');
                 return;
             }
-            if (!mimeType) {
-                const ext = file.name.split('.').pop().toLowerCase();
+
+            if ((mimeType && mimeType.startsWith('video/')) || /\.(mp4|mov|m4v)$/i.test(file.name)) {
+                try {
+                    const extracted = await extractAudioTrackIfVideo(file);
+                    targetBlob = extracted.blob;
+                    mimeType = extracted.mimeType || 'audio/mp4';
+                    targetName = extracted.fileName;
+                } catch (vidErr) {
+                    console.error('Video audio extraction failed:', vidErr);
+                    showToast(`แยกเสียงจากวิดีโอไม่สำเร็จ: ${vidErr.message} (แนะนำแปลงเป็น .m4a ก่อนเพื่อไม่เสีย Video Token)`, 'error');
+                    return;
+                }
+            }
+
+            if (!mimeType || mimeType === 'application/octet-stream') {
+                const ext = targetName.split('.').pop().toLowerCase();
                 const map = { m4a: 'audio/mp4', mp4: 'audio/mp4', mp3: 'audio/mp3', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', webm: 'audio/webm', aac: 'audio/aac' };
                 mimeType = map[ext] || 'audio/mp4';
             }
 
-            const tempUrl = URL.createObjectURL(file);
+            const tempUrl = URL.createObjectURL(targetBlob);
             const tempAudio = new Audio(tempUrl);
             tempAudio.addEventListener('loadedmetadata', () => {
                 const dur = isFinite(tempAudio.duration) ? Math.round(tempAudio.duration) : 0;
                 URL.revokeObjectURL(tempUrl);
-                processAudioFile(file, mimeType, file.name, dur);
+                processAudioFile(targetBlob, mimeType, targetName, dur);
             });
             tempAudio.addEventListener('error', () => {
                 URL.revokeObjectURL(tempUrl);
-                processAudioFile(file, mimeType, file.name, 0);
+                processAudioFile(targetBlob, mimeType, targetName, 0);
             });
         }
 
         // =====================================================================
-        // 7. GEMINI API PIPELINE (DUAL-MODE + EVIDENCE-LINKED SCHEMA)
+        // 7. GEMINI API PIPELINE (TWO-STAGE TOKEN-OPTIMIZED + SINGLE-STAGE)
         // =====================================================================
-        function resetProcessingUI(fileName, modelId) {
+        function resetProcessingUI(fileName, modelBadgeText, isTwoStage = true) {
             document.getElementById('processingFileName').textContent = fileName;
-            document.getElementById('procModelBadge').textContent = modelId;
+            document.getElementById('procModelBadge').textContent = modelBadgeText;
             document.getElementById('step1Mark').className = 'text-vermilion dark:text-vermilion-dark';
             document.getElementById('step1Mark').textContent = '01';
             document.getElementById('step2Mark').className = '';
             document.getElementById('step2Mark').textContent = '02';
             document.getElementById('step3Mark').className = '';
             document.getElementById('step3Mark').textContent = '03';
-            setProcessingStep(1, 5, 'กำลังเตรียมไฟล์เสียง...');
+            const s4Row = document.getElementById('step4Row');
+            const s4Mark = document.getElementById('step4Mark');
+            if (s4Mark) { s4Mark.className = ''; s4Mark.textContent = '04'; }
+
+            const s2Title = document.getElementById('step2Title');
+            const s2Detail = document.getElementById('step2Detail');
+            const s3Title = document.getElementById('step3Title');
+            const s3Detail = document.getElementById('step3Detail');
+            const s4Detail = document.getElementById('step4Detail');
+
+            if (isTwoStage) {
+                if (s2Title) s2Title.textContent = `Stage 1: ถอดเสียง + แยกผู้พูด (${shortModelName(getStage1ModelId())})`;
+                if (s2Detail) s2Detail.textContent = 'ปิด Thinking เพื่อประหยัด Token สูงสุด...';
+                if (s3Title) s3Title.textContent = `Stage 2: วิเคราะห์และสรุป 5 ส่วน (${shortModelName(getActiveModelId())})`;
+                if (s3Detail) s3Detail.textContent = 'ส่งเฉพาะ Text เข้าระบบ (ไม่ส่งไฟล์เสียงซ้ำ)...';
+                if (s4Row) s4Row.classList.remove('hidden');
+                if (s4Detail) s4Detail.textContent = 'จัดเก็บข้อมูลและเตรียมหน้า Workspace...';
+            } else {
+                if (s2Title) s2Title.textContent = `AI วิเคราะห์เสียง (${shortModelName(getActiveModelId())})`;
+                if (s2Detail) s2Detail.textContent = 'โหมด Single-Stage (ส่งเสียงตรงเข้าโมเดลหลัก)...';
+                if (s3Title) s3Title.textContent = 'จัดเก็บข้อมูลและสร้างหน้า Workspace';
+                if (s3Detail) s3Detail.textContent = 'กำลังบันทึกข้อมูล...';
+                if (s4Row) s4Row.classList.add('hidden');
+            }
+            setProcessingStep(1, 5, 'กำลังบันทึกเสียงสำรองและเตรียมอัปโหลด...');
         }
 
         function setProcessingStep(step, percent = 0, detail = '') {
             const s2 = document.getElementById('step2Row');
             const s3 = document.getElementById('step3Row');
+            const s4 = document.getElementById('step4Row');
             if (step === 1) {
                 document.getElementById('uploadPercentText').textContent = `${percent}%`;
                 document.getElementById('uploadProgressBar').style.width = `${percent}%`;
                 if (detail) document.getElementById('uploadChunkDetail').textContent = detail;
                 s2.classList.add('opacity-35');
                 s3.classList.add('opacity-35');
+                if (s4) s4.classList.add('opacity-35');
             } else if (step === 2) {
                 document.getElementById('uploadPercentText').textContent = '100%';
                 document.getElementById('uploadProgressBar').style.width = '100%';
@@ -2650,11 +2934,28 @@
                 document.getElementById('step1Mark').textContent = '✓';
                 s2.classList.remove('opacity-35');
                 document.getElementById('step2Mark').className = 'text-vermilion dark:text-vermilion-dark';
+                if (detail && document.getElementById('step2Detail')) {
+                    document.getElementById('step2Detail').textContent = detail;
+                }
             } else if (step === 3) {
                 document.getElementById('step2Mark').className = 'text-sage';
                 document.getElementById('step2Mark').textContent = '✓';
                 s3.classList.remove('opacity-35');
                 document.getElementById('step3Mark').className = 'text-vermilion dark:text-vermilion-dark';
+                if (detail && document.getElementById('step3Detail')) {
+                    document.getElementById('step3Detail').textContent = detail;
+                }
+            } else if (step === 4) {
+                document.getElementById('step3Mark').className = 'text-sage';
+                document.getElementById('step3Mark').textContent = '✓';
+                if (s4) {
+                    s4.classList.remove('opacity-35');
+                    const s4Mark = document.getElementById('step4Mark');
+                    if (s4Mark) s4Mark.className = 'text-vermilion dark:text-vermilion-dark';
+                    if (detail && document.getElementById('step4Detail')) {
+                        document.getElementById('step4Detail').textContent = detail;
+                    }
+                }
             }
         }
 
@@ -2766,6 +3067,33 @@
             };
         }
 
+        async function callGeminiWithThinkingFallback(modelId, apiKey, payload, timeoutMs = 180000) {
+            const genUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${apiKey}`;
+            let genRes;
+            try {
+                genRes = await fetchWithBackoff(genUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }, 4, timeoutMs);
+            } catch (thinkErr) {
+                const msg = String(thinkErr?.message || '');
+                if (/thinking/i.test(msg) && payload?.generationConfig?.thinkingConfig) {
+                    console.warn('Model rejected thinkingConfig, retrying without thinkingConfig:', msg);
+                    delete payload.generationConfig.thinkingConfig;
+                    genRes = await fetchWithBackoff(genUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    }, 4, timeoutMs);
+                } else {
+                    throw thinkErr;
+                }
+            }
+            const json = await genRes.json();
+            return { json, usage: json?.usageMetadata || null };
+        }
+
         function buildSummarySchema(includeTranscript = true) {
             const props = {
                 title: { type: 'STRING' },
@@ -2861,104 +3189,363 @@ ${tpl.instruction}${glossaryBlock}
 8. ใน decisions ใส่เฉพาะมติหรือข้อสรุปที่ตกลงเคาะกันแล้วจริงๆ หากไม่มีให้ส่ง []`;
         }
 
-        async function processAudioFile(blob, mimeType, fileName, durationSeconds) {
-            if (!blob || blob.size < 100) {
-                showToast('ไม่พบข้อมูลเสียงที่บันทึกได้ (ไฟล์เสียงว่างเปล่า) กรุณาลองใหม่อีกครั้ง', 'error');
-                return;
-            }
-            const cleanMime = (mimeType || 'audio/mp4').split(';')[0].trim();
-            const apiKey = getActiveApiKey();
-            const modelId = getActiveModelId();
-            const glossaryText = document.getElementById('glossaryInput').value.trim();
+        // --- Stage 1: Compact Speech-to-Text + Diarization ---
+        function buildStage1Prompt(glossaryText, windowSpec = null, continuityCard = '') {
+            const glossaryBlock = glossaryText
+                ? `\nContext & Glossary (สะกดชื่อ/ศัพท์ตามนี้): ${glossaryText}`
+                : '';
+            const windowBlock = windowSpec
+                ? `\nขอบเขตเวลาที่ต้องถอดรอบนี้: ถอดเสียงเฉพาะช่วง [${windowSpec.startLabel} - ${windowSpec.endLabel}] เท่านั้น (ใช้เวลาอ้างอิงจริงของไฟล์)`
+                : '';
+            const contBlock = continuityCard
+                ? `\nSpeaker Continuity (คงรหัส S1, S2... เดิมให้ตรงกัน และถอดต่อจากจุดนี้โดยไม่ทวนซ้ำ):\n${continuityCard}`
+                : '';
 
-            resetProcessingUI(fileName, modelId);
-            document.getElementById('viewProcessing').classList.remove('hidden');
+            return `ถอดเสียงและแยกผู้พูดแบบ Compact Plain Text (ห้ามใส่ markdown \`\`\` และห้ามเกริ่นนำ):${glossaryBlock}${windowBlock}${contBlock}
+รูปแบบเอาต์พุตที่บังคับ:
+- บรรทัดนิยามผู้พูด (ใส่เฉพาะเมื่อพบผู้พูดใหม่): @S1=ชื่อจริง (หรือ @S1=ผู้พูดคนที่ 1)
+- บรรทัดคำพูด: MM:SS|S1|ข้อความ (ใช้ HH:MM:SS หากเกิน 60 นาที)
+กฎ:
+1. จับคู่ชื่อจริงจาก Context/Glossary และชื่อที่เรียกกันในเสียง ถ้าไม่ทราบชื่อใช้ "ผู้พูดคนที่ 1", "ผู้พูดคนที่ 2", "ผู้พูดคนที่ 3"... ห้ามยุบรวมคนละคนเข้าด้วยกัน
+2. คงคำทับศัพท์/ศัพท์เทคนิคภาษาอังกฤษตามที่พูดจริง
+3. ตัดคำฟุ่มเฟือยซ้ำๆ (เอ่อ อ่า) โดยห้ามตัดเนื้อหา เจตนา ตัวเลข หรือเงื่อนไข
+4. ช่วงที่ฟังไม่ชัดให้ใส่ [ฟังไม่ชัด] ห้ามเดามั่ว`;
+        }
 
-            let parsed = null;
-            let cachedFileUri = null;
-            let cachedFileUriExpiresAt = null;
+        function parseCompactTranscript(rawText) {
+            const lines = (rawText || '').replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').split(/\r?\n/);
+            const speakerRegistry = {};
+            const transcript = [];
 
-            // 1) GEMINI API PHASE (Isolated try/catch)
-            try {
-                let audioPart;
-                if (blob.size < INLINE_THRESHOLD_BYTES) {
-                    setProcessingStep(1, 45, `INLINE MODE (${(blob.size / (1024*1024)).toFixed(1)} MB)...`);
-                    const base64Data = await blobToBase64(blob);
-                    audioPart = { inlineData: { mimeType: cleanMime, data: base64Data } };
-                    setProcessingStep(1, 100, 'พร้อมส่งวิเคราะห์');
-                } else {
-                    const uploaded = await uploadLargeFileResumable(blob, cleanMime, fileName, apiKey);
-                    audioPart = { fileData: { mimeType: uploaded.mimeType, fileUri: uploaded.uri } };
-                    cachedFileUri = uploaded.uri;
-                    cachedFileUriExpiresAt = uploaded.expiresAt;
+            for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (!line) continue;
+
+                const regMatch = line.match(/^@(S\d+)\s*[=:]\s*(.+)$/i);
+                if (regMatch) {
+                    const sid = regMatch[1].toUpperCase();
+                    const sname = regMatch[2].trim();
+                    if (sname) speakerRegistry[sid] = sname;
+                    continue;
                 }
 
-                setProcessingStep(2);
-
-                const summaryOnly = isSummaryOnlyMode();
-                const userTaskPrompt = summaryOnly
-                    ? 'ฟังเสียง แยกผู้พูด และสรุปใจความสำคัญ 5 Section แบบมีหลักฐานเวลา [MM:SS] ตาม JSON Schema ที่กำหนด (สรุปอย่างเดียว ไม่ต้องถอดคำพูดทั้งหมด)'
-                    : 'ถอดเสียง แยกผู้พูด พร้อมระบุเวลา และสรุปใจความสำคัญ 5 Section แบบมีหลักฐานเวลา [MM:SS] ตาม JSON Schema ที่กำหนด';
-
-                const thinkingCfg = buildThinkingConfig(modelId);
-                const payload = {
-                    systemInstruction: { parts: [{ text: buildSystemPrompt(selectedTemplate, glossaryText) }] },
-                    contents: [{
-                        role: 'user',
-                        parts: [
-                            { text: userTaskPrompt },
-                            audioPart
-                        ]
-                    }],
-                    generationConfig: {
-                        responseMimeType: 'application/json',
-                        responseSchema: buildSummarySchema(!summaryOnly),
-                        thinkingConfig: thinkingCfg
-                    }
-                };
-
-                const genUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${apiKey}`;
-                let genRes;
-                try {
-                    genRes = await fetchWithBackoff(genUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                } catch (thinkErr) {
-                    const msg = String(thinkErr?.message || '');
-                    if (/thinking/i.test(msg)) {
-                        console.warn('Model rejected thinkingConfig, retrying without thinkingConfig:', msg);
-                        delete payload.generationConfig.thinkingConfig;
-                        genRes = await fetchWithBackoff(genUrl, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(payload)
+                const pipeMatch = line.match(/^\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s*\|\s*([^|]+)\s*\|\s*(.+)$/);
+                if (pipeMatch) {
+                    const ts = pipeMatch[1].trim();
+                    const rawSpk = pipeMatch[2].trim();
+                    const sid = rawSpk.toUpperCase();
+                    const speakerName = speakerRegistry[sid] || rawSpk;
+                    const text = pipeMatch[3].trim();
+                    if (text) {
+                        transcript.push({
+                            speaker: speakerName,
+                            timestamp: ts,
+                            seconds: parseTimestampToSeconds(ts),
+                            text
                         });
-                    } else {
-                        throw thinkErr;
                     }
+                    continue;
                 }
 
-                setProcessingStep(3);
-                const resultJson = await genRes.json();
-                const rawText = resultJson?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!rawText) throw new Error('ไม่ได้รับผลลัพธ์จาก AI');
-
-                parsed = JSON.parse(rawText);
-            } catch (apiErr) {
-                console.error('Gemini API Error:', apiErr);
-                document.getElementById('viewProcessing').classList.add('hidden');
-                showToast(`เกิดข้อผิดพลาดจาก API: ${apiErr.message}`, 'error');
-                return;
+                const colonMatch = line.match(/^\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s+([^:]{1,40}):\s+(.+)$/);
+                if (colonMatch) {
+                    const ts = colonMatch[1].trim();
+                    const rawSpk = colonMatch[2].trim();
+                    const speakerName = speakerRegistry[rawSpk.toUpperCase()] || rawSpk;
+                    const text = colonMatch[3].trim();
+                    if (text) {
+                        transcript.push({
+                            speaker: speakerName,
+                            timestamp: ts,
+                            seconds: parseTimestampToSeconds(ts),
+                            text
+                        });
+                    }
+                }
             }
 
-            // 2) STORAGE PHASE (Completely isolated — NEVER blocks rendering summary)
-            const noteId = 'note_' + Date.now();
-            const speakerMap = {};
-            (parsed.speakerBreakdown || []).forEach(s => { speakerMap[s.speaker] = s.speaker; });
-            (parsed.transcript || []).forEach(t => { if (!speakerMap[t.speaker]) speakerMap[t.speaker] = t.speaker; });
+            const nameToSid = {};
+            let nextSidNum = Object.keys(speakerRegistry).length + 1;
+            Object.entries(speakerRegistry).forEach(([sid, name]) => { nameToSid[name] = sid; });
+            const regLines = [];
+            const bodyLines = [];
+            for (const item of transcript) {
+                let sid = nameToSid[item.speaker];
+                if (!sid) {
+                    sid = `S${nextSidNum++}`;
+                    nameToSid[item.speaker] = sid;
+                    speakerRegistry[sid] = item.speaker;
+                }
+                bodyLines.push(`${item.timestamp}|${sid}|${item.text}`);
+            }
+            Object.entries(speakerRegistry).forEach(([sid, name]) => {
+                regLines.push(`@${sid}=${name}`);
+            });
 
+            return {
+                speakerRegistry,
+                transcript,
+                compactText: [...regLines, ...bodyLines].join('\n')
+            };
+        }
+
+        function getSpeakerDisplayNameForNote(note, rawSpeaker) {
+            return (note?.speakerMap && note.speakerMap[rawSpeaker]) ? note.speakerMap[rawSpeaker] : rawSpeaker;
+        }
+
+        function formatTranscriptForStage2(note) {
+            if (note?.compactTranscript) return note.compactTranscript;
+            const list = note?.summaryData?.transcript || [];
+            if (!list.length) return '';
+            const nameToSid = {};
+            const regLines = [];
+            const bodyLines = [];
+            let idx = 1;
+            for (const item of list) {
+                const spk = getSpeakerDisplayNameForNote(note, item.speaker);
+                if (!nameToSid[spk]) {
+                    const sid = `S${idx++}`;
+                    nameToSid[spk] = sid;
+                    regLines.push(`@${sid}=${spk}`);
+                }
+                const ts = item.timestamp || formatDuration(item.seconds || 0);
+                bodyLines.push(`${ts}|${nameToSid[spk]}|${item.text}`);
+            }
+            return [...regLines, ...bodyLines].join('\n');
+        }
+
+        function mergeUsageMetadata(acc, usage) {
+            if (!usage) return acc;
+            const target = acc || { promptTokenCount: 0, candidatesTokenCount: 0, thoughtsTokenCount: 0, totalTokenCount: 0 };
+            target.promptTokenCount += usage.promptTokenCount || 0;
+            target.candidatesTokenCount += usage.candidatesTokenCount || 0;
+            target.thoughtsTokenCount += usage.thoughtsTokenCount || 0;
+            target.totalTokenCount += usage.totalTokenCount || 0;
+            return target;
+        }
+
+        async function runStage1Transcription(audioPart, durationSeconds, glossaryText, apiKey, stage1Model, thinkOff) {
+            const windows = [];
+            if (durationSeconds > 4500 && audioPart.fileData) {
+                const winSec = 2700;
+                for (let start = 0; start < durationSeconds; start += winSec) {
+                    const end = Math.min(durationSeconds, start + winSec);
+                    windows.push({
+                        startSec: start,
+                        endSec: end,
+                        startLabel: formatDuration(start),
+                        endLabel: formatDuration(end)
+                    });
+                }
+            } else {
+                windows.push(null);
+            }
+
+            let combinedRaw = '';
+            let combinedUsage = null;
+            let continuityCard = '';
+
+            for (let wIdx = 0; wIdx < windows.length; wIdx++) {
+                const winSpec = windows[wIdx];
+                if (windows.length > 1) {
+                    setProcessingStep(2, 0, `Stage 1: ถอดเสียงช่วงที่ ${wIdx + 1}/${windows.length} (${winSpec.startLabel} - ${winSpec.endLabel})...`);
+                }
+
+                let passPrompt = buildStage1Prompt(glossaryText, winSpec, continuityCard);
+                let maxContinue = 2;
+
+                while (maxContinue >= 0) {
+                    const genCfg = { responseMimeType: 'text/plain' };
+                    if (thinkOff) {
+                        genCfg.thinkingConfig = buildThinkingConfig(stage1Model, 'off');
+                    }
+                    const payload = {
+                        contents: [{ role: 'user', parts: [{ text: passPrompt }, audioPart] }],
+                        generationConfig: genCfg
+                    };
+
+                    const { json, usage } = await callGeminiWithThinkingFallback(stage1Model, apiKey, payload, 240000);
+                    combinedUsage = mergeUsageMetadata(combinedUsage, usage);
+
+                    const cand = json?.candidates?.[0];
+                    const chunkText = cand?.content?.parts?.[0]?.text || '';
+                    combinedRaw += (combinedRaw ? '\n' : '') + chunkText;
+
+                    const parsedSoFar = parseCompactTranscript(combinedRaw);
+                    const regTail = Object.entries(parsedSoFar.speakerRegistry).map(([k, v]) => `@${k}=${v}`);
+                    const lastLines = parsedSoFar.transcript.slice(-3).map(t => `${t.timestamp}|${t.speaker}|${t.text}`);
+                    continuityCard = [...regTail, ...lastLines].join('\n');
+
+                    if (cand?.finishReason === 'MAX_TOKENS' && maxContinue > 0 && lastLines.length > 0) {
+                        maxContinue--;
+                        setProcessingStep(2, 0, `Stage 1: ถอดเสียงต่ออัตโนมัติ (จาก ${parsedSoFar.transcript[parsedSoFar.transcript.length - 1].timestamp})...`);
+                        passPrompt = buildStage1Prompt(glossaryText, winSpec, continuityCard);
+                    } else {
+                        break;
+                    }
+                }
+            }
+
+            const parsed = parseCompactTranscript(combinedRaw);
+            if (!parsed.transcript.length && combinedRaw.trim()) {
+                parsed.transcript.push({ speaker: 'ผู้พูดคนที่ 1', timestamp: '00:00', seconds: 0, text: combinedRaw.trim() });
+                parsed.compactText = `@S1=ผู้พูดคนที่ 1\n00:00|S1|${combinedRaw.trim()}`;
+            }
+            return {
+                transcript: parsed.transcript,
+                compactText: parsed.compactText,
+                speakerRegistry: parsed.speakerRegistry,
+                usage: combinedUsage
+            };
+        }
+
+        // --- Stage 2: Deep Summarization from Text Only ---
+        function buildStage2SummarySchema() {
+            return {
+                type: 'OBJECT',
+                properties: {
+                    title: { type: 'STRING' },
+                    tldr: { type: 'STRING' },
+                    keyTakeaways: {
+                        type: 'ARRAY',
+                        items: {
+                            type: 'OBJECT',
+                            properties: {
+                                title: { type: 'STRING' },
+                                insight: { type: 'STRING' },
+                                ts: { type: 'STRING' }
+                            },
+                            required: ['title', 'insight', 'ts']
+                        }
+                    },
+                    speakerBreakdown: {
+                        type: 'ARRAY',
+                        items: {
+                            type: 'OBJECT',
+                            properties: {
+                                speaker: { type: 'STRING' },
+                                points: { type: 'ARRAY', items: { type: 'STRING' } }
+                            },
+                            required: ['speaker', 'points']
+                        }
+                    },
+                    decisions: {
+                        type: 'ARRAY',
+                        items: {
+                            type: 'OBJECT',
+                            properties: {
+                                text: { type: 'STRING' },
+                                ts: { type: 'STRING' }
+                            },
+                            required: ['text', 'ts']
+                        }
+                    },
+                    actionItems: {
+                        type: 'ARRAY',
+                        items: {
+                            type: 'OBJECT',
+                            properties: {
+                                task: { type: 'STRING' },
+                                owner: { type: 'STRING' },
+                                deadline: { type: 'STRING' },
+                                ts: { type: 'STRING' }
+                            },
+                            required: ['task', 'owner', 'deadline', 'ts']
+                        }
+                    }
+                },
+                required: ['title', 'tldr', 'keyTakeaways', 'speakerBreakdown', 'decisions', 'actionItems']
+            };
+        }
+
+        function normalizeSummaryData(raw, transcript = []) {
+            const data = raw || {};
+            return {
+                title: data.title || '',
+                tldr: data.tldr || '',
+                keyTakeaways: (data.keyTakeaways || []).map(item => {
+                    const ts = item.timestamp || item.ts || '00:00';
+                    return {
+                        title: item.title || '',
+                        insight: item.insight || '',
+                        timestamp: ts,
+                        seconds: Number.isFinite(item.seconds) ? item.seconds : parseTimestampToSeconds(ts)
+                    };
+                }),
+                speakerBreakdown: (data.speakerBreakdown || []).map(sp => ({
+                    speaker: sp.speaker || 'ผู้พูด',
+                    points: Array.isArray(sp.points) ? sp.points : []
+                })),
+                decisions: (data.decisions || []).map(d => {
+                    const ts = d.timestamp || d.ts || '00:00';
+                    return {
+                        text: d.text || '',
+                        timestamp: ts,
+                        seconds: Number.isFinite(d.seconds) ? d.seconds : parseTimestampToSeconds(ts)
+                    };
+                }),
+                actionItems: (data.actionItems || []).map(a => {
+                    const ts = a.timestamp || a.ts || '00:00';
+                    return {
+                        task: a.task || '',
+                        owner: a.owner || 'ไม่ระบุ',
+                        deadline: a.deadline || 'ไม่ระบุ',
+                        timestamp: ts,
+                        seconds: Number.isFinite(a.seconds) ? a.seconds : parseTimestampToSeconds(ts)
+                    };
+                }),
+                transcript: Array.isArray(transcript) ? transcript : (data.transcript || [])
+            };
+        }
+
+        function buildStage2Prompt(templateKey, glossaryText, compactTranscript) {
+            const tpl = TEMPLATES[templateKey] || TEMPLATES.meeting;
+            const glossaryBlock = glossaryText
+                ? `\nContext & Glossary (สะกดชื่อ/ศัพท์ตามนี้): ${glossaryText}`
+                : '';
+
+            return `คุณคือบรรณาธิการสรุปการประชุมระดับมืออาชีพ (MONO // VOICE BRIEF)
+${tpl.instruction}${glossaryBlock}
+
+กฎเหล็ก (Zero Missing Points + Token Efficiency):
+1. ตีความบริบทและเกลาคำที่ ASR อาจฟังเพี้ยนเล็กน้อยให้ถูกต้องตามบริบท (ห้ามเปลี่ยนความหมายหรือเดาตัวเลขเอง)
+2. ครบถ้วนทุกประเด็นสำคัญ ตัวเลข เงื่อนไข และความเห็นแย้ง แต่เขียนกระชับ อ่านไว ห้ามเกริ่นนำ
+3. 01 tldr: สรุป 2-4 บรรทัด (ใคร คุยเรื่องอะไร ได้ข้อสรุปอะไร)
+4. 02 keyTakeaways: ครบทุกหัวข้อสำคัญที่คุยกัน (ไม่จำกัดแค่ 3 ข้อหากมีหลายเรื่อง) พร้อม ts ("MM:SS") จาก Transcript
+5. 03 speakerBreakdown: แยกจุดยืน/ข้อเสนอ/ประเด็นหลักของผู้พูดแต่ละคนให้ครบทุกคนที่มีบทบาท (ใช้ชื่อจริงจาก @S1=...)
+6. 04 decisions: ใส่เฉพาะมติที่ตกลงกันแล้วจริง พร้อม ts (ไม่มีส่ง [])
+7. 05 actionItems: ระบุ task, owner, deadline, ts ให้ชัดเจน
+
+=== COMPACT TRANSCRIPT ===
+${compactTranscript}`;
+        }
+
+        async function runStage2Summarization(note, apiKey, stage2Model) {
+            const compactText = formatTranscriptForStage2(note);
+            if (!compactText.trim()) {
+                throw new Error('ไม่พบข้อความ Transcript สำหรับสรุปใน Stage 2');
+            }
+
+            const prompt = buildStage2Prompt(note.template || selectedTemplate, note.glossary || '', compactText);
+            const payload = {
+                contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: buildStage2SummarySchema(),
+                    thinkingConfig: buildThinkingConfig(stage2Model)
+                }
+            };
+
+            const { json, usage } = await callGeminiWithThinkingFallback(stage2Model, apiKey, payload, 180000);
+            const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error('Stage 2 ไม่ได้รับผลลัพธ์จาก AI');
+
+            const parsedRaw = JSON.parse(rawText);
+            const summaryData = normalizeSummaryData(parsedRaw, note.summaryData?.transcript || []);
+            return { summaryData, usage };
+        }
+
+        async function saveAudioForNote(noteId, blob) {
             const objectUrl = URL.createObjectURL(blob);
             inMemoryAudioMap.set(noteId, { blob, objectUrl });
 
@@ -2972,31 +3559,226 @@ ${tpl.instruction}${glossaryBlock}
             } else {
                 audioStoredInOPFS = await saveAudioToOPFS(noteId, blob);
             }
+            return { audioBuffer, audioStoredInOPFS };
+        }
 
-            const newNote = {
+        function buildNoteTokenUsage(stage1Model, stage1Usage, stage2Model, stage2Usage) {
+            const thbRate = (typeof THB_PER_USD === 'number') ? THB_PER_USD : 35;
+            const usd1 = computeStageCostUsd(stage1Model, stage1Usage);
+            const usd2 = computeStageCostUsd(stage2Model, stage2Usage);
+            const totalUsd = usd1 + usd2;
+            const estimatedThb = Number((totalUsd * thbRate).toFixed(2));
+            return {
+                stage1Model: stage1Usage ? stage1Model : null,
+                stage1: stage1Usage || null,
+                stage2Model: stage2Usage ? stage2Model : null,
+                stage2: stage2Usage || null,
+                estimatedUsd: Number(totalUsd.toFixed(4)),
+                estimatedThb
+            };
+        }
+
+        async function processAudioFile(blob, mimeType, fileName, durationSeconds) {
+            if (!blob || blob.size < 100) {
+                showToast('ไม่พบข้อมูลเสียงที่บันทึกได้ (ไฟล์เสียงว่างเปล่า) กรุณาลองใหม่อีกครั้ง', 'error');
+                return;
+            }
+            const cleanMime = (mimeType || 'audio/mp4').split(';')[0].trim();
+            const apiKey = getActiveApiKey();
+            const modelId = getActiveModelId();
+            const stage1Model = getStage1ModelId();
+            const pipelineMode = getPipelineMode();
+            const summaryOnly = isSummaryOnlyMode();
+            const useTwoStage = pipelineMode === 'two_stage' && !summaryOnly;
+            const glossaryText = document.getElementById('glossaryInput').value.trim();
+
+            if (!apiKey) {
+                showToast('กรุณากรอก Gemini API Key ใน Settings ก่อนประมวลผล', 'error');
+                openSettingsModal();
+                return;
+            }
+
+            const noteId = 'note_' + Date.now();
+            const badgeText = useTwoStage
+                ? `${shortModelName(stage1Model)} → ${shortModelName(modelId)}`
+                : `${modelId}${summaryOnly ? ' · Summary-Only' : ''}`;
+
+            document.getElementById('viewProcessing').classList.remove('hidden');
+            resetProcessingUI(fileName, badgeText, useTwoStage);
+
+            // CHECKPOINT 0: Save-First Audio Persistence BEFORE any network/API calls
+            const { audioBuffer, audioStoredInOPFS } = await saveAudioForNote(noteId, blob);
+            let workingNote = {
                 id: noteId,
-                title: parsed.title || fileName,
+                title: fileName,
                 createdAt: Date.now(),
                 durationSeconds: durationSeconds,
                 template: selectedTemplate,
                 glossary: glossaryText,
-                audioBuffer: audioBuffer,
+                pipelineMode: useTwoStage ? 'two_stage' : 'single_stage',
+                status: 'pending_api',
+                audioBuffer,
                 audioMimeType: cleanMime,
                 audioFileName: fileName,
-                audioStoredInOPFS: audioStoredInOPFS,
-                fileUri: cachedFileUri,
-                fileUriExpiresAt: cachedFileUriExpiresAt,
-                summaryData: parsed,
-                speakerMap: speakerMap,
-                actionStates: (parsed.actionItems || []).map(() => false),
+                audioStoredInOPFS,
+                fileUri: null,
+                fileUriExpiresAt: null,
+                compactTranscript: '',
+                summaryData: { title: fileName, tldr: '', keyTakeaways: [], speakerBreakdown: [], decisions: [], actionItems: [], transcript: [] },
+                speakerMap: {},
+                actionStates: [],
+                tokenUsage: null,
                 qaHistory: []
             };
+            allNotesCache = [workingNote, ...allNotesCache.filter(n => n.id !== noteId)];
+            await dbPutNote(workingNote).catch(() => {});
 
-            allNotesCache = [newNote, ...allNotesCache.filter(n => n.id !== noteId)];
+            let audioPart;
+            let cachedFileUri = null;
+            let cachedFileUriExpiresAt = null;
 
+            try {
+                if (blob.size < INLINE_THRESHOLD_BYTES) {
+                    setProcessingStep(1, 45, `INLINE MODE (${(blob.size / (1024*1024)).toFixed(1)} MB)...`);
+                    const base64Data = await blobToBase64(blob);
+                    audioPart = { inlineData: { mimeType: cleanMime, data: base64Data } };
+                    setProcessingStep(1, 100, 'พร้อมส่งวิเคราะห์');
+                } else {
+                    const uploaded = await uploadLargeFileResumable(blob, cleanMime, fileName, apiKey);
+                    audioPart = { fileData: { mimeType: uploaded.mimeType, fileUri: uploaded.uri } };
+                    cachedFileUri = uploaded.uri;
+                    cachedFileUriExpiresAt = uploaded.expiresAt;
+                }
+            } catch (uploadErr) {
+                console.error('Audio Upload Error:', uploadErr);
+                document.getElementById('viewProcessing').classList.add('hidden');
+                await refreshHistoryList().catch(() => {});
+                showToast(`อัปโหลดไฟล์ไม่สำเร็จ: ${uploadErr.message} (ไฟล์เสียงถูกบันทึกสำรองไว้ในเครื่องแล้ว)`, 'error');
+                return;
+            }
+
+            workingNote.fileUri = cachedFileUri;
+            workingNote.fileUriExpiresAt = cachedFileUriExpiresAt;
+
+            if (useTwoStage) {
+                // --- STAGE 1: Audio -> Compact Transcript ---
+                let s1;
+                try {
+                    setProcessingStep(2, 0, `Stage 1: ถอดเสียง + แยกผู้พูด (${shortModelName(stage1Model)})...`);
+                    s1 = await runStage1Transcription(audioPart, durationSeconds, glossaryText, apiKey, stage1Model, isStage1ThinkingOff());
+                } catch (s1Err) {
+                    console.error('Stage 1 Error:', s1Err);
+                    document.getElementById('viewProcessing').classList.add('hidden');
+                    await dbPutNote(workingNote).catch(() => {});
+                    await refreshHistoryList().catch(() => {});
+                    showToast(`Stage 1 ผิดพลาด: ${s1Err.message} (ไฟล์เสียงยังถูกเก็บไว้ในเครื่อง)`, 'error');
+                    return;
+                }
+
+                // CHECKPOINT 1: Save Transcript + fileUri + Stage 1 usage before Stage 2
+                const s1SpeakerMap = {};
+                s1.transcript.forEach(t => { if (!s1SpeakerMap[t.speaker]) s1SpeakerMap[t.speaker] = t.speaker; });
+                workingNote.status = 'stage1_done';
+                workingNote.compactTranscript = s1.compactText;
+                workingNote.speakerMap = s1SpeakerMap;
+                workingNote.summaryData = {
+                    title: fileName,
+                    tldr: '',
+                    keyTakeaways: [],
+                    speakerBreakdown: [],
+                    decisions: [],
+                    actionItems: [],
+                    transcript: s1.transcript
+                };
+                workingNote.tokenUsage = buildNoteTokenUsage(stage1Model, s1.usage, null, null);
+                allNotesCache = [workingNote, ...allNotesCache.filter(n => n.id !== noteId)];
+                await dbPutNote(workingNote).catch(() => {});
+
+                // --- STAGE 2: Text-Only -> 5-Section Summary ---
+                try {
+                    setProcessingStep(3, 0, `Stage 2: วิเคราะห์และสรุป 5 ส่วน (${shortModelName(modelId)})...`);
+                    const s2 = await runStage2Summarization(workingNote, apiKey, modelId);
+
+                    const mergedSpeakerMap = { ...s1SpeakerMap };
+                    (s2.summaryData.speakerBreakdown || []).forEach(sp => {
+                        if (!mergedSpeakerMap[sp.speaker]) mergedSpeakerMap[sp.speaker] = sp.speaker;
+                    });
+
+                    workingNote.status = 'completed';
+                    workingNote.title = s2.summaryData.title || fileName;
+                    workingNote.summaryData = s2.summaryData;
+                    workingNote.speakerMap = mergedSpeakerMap;
+                    workingNote.actionStates = (s2.summaryData.actionItems || []).map(() => false);
+                    workingNote.tokenUsage = buildNoteTokenUsage(stage1Model, s1.usage, modelId, s2.usage);
+                } catch (s2Err) {
+                    console.error('Stage 2 Error:', s2Err);
+                    document.getElementById('viewProcessing').classList.add('hidden');
+                    await refreshHistoryList().catch(() => {});
+                    await openWorkspace(workingNote.id);
+                    switchWorkspaceTab('transcript');
+                    showToast(`ถอดเสียง Stage 1 สำเร็จ แต่สรุป Stage 2 ไม่สำเร็จ: ${s2Err.message} (กดปุ่มสรุปใหม่ได้ทันทีโดยไม่เสียค่าถอดเสียงซ้ำ)`, 'error');
+                    return;
+                }
+
+                setProcessingStep(4, 100, 'บันทึกข้อมูลและเปิดหน้า Workspace...');
+            } else {
+                // --- SINGLE-STAGE MODE (or Summary-Only) ---
+                let parsed;
+                let singleUsage = null;
+                try {
+                    setProcessingStep(2, 0, `กำลังส่งเสียงเข้า ${shortModelName(modelId)}...`);
+                    const systemPrompt = buildSystemPrompt(selectedTemplate, glossaryText);
+                    const userTaskPrompt = summaryOnly
+                        ? 'ฟังเสียง แยกผู้พูด และสรุปใจความสำคัญ 5 Section แบบมีหลักฐานเวลา [MM:SS] ตาม JSON Schema ที่กำหนด (สรุปอย่างเดียว ไม่ต้องถอดคำพูดทั้งหมด)'
+                        : 'ถอดเสียง แยกผู้พูด พร้อมระบุเวลา และสรุปใจความสำคัญ 5 Section แบบมีหลักฐานเวลา [MM:SS] ตาม JSON Schema ที่กำหนด';
+
+                    const payload = {
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        contents: [{
+                            role: 'user',
+                            parts: [
+                                { text: userTaskPrompt },
+                                audioPart
+                            ]
+                        }],
+                        generationConfig: {
+                            responseMimeType: 'application/json',
+                            responseSchema: buildSummarySchema(!summaryOnly),
+                            thinkingConfig: buildThinkingConfig(modelId)
+                        }
+                    };
+
+                    const { json, usage } = await callGeminiWithThinkingFallback(modelId, apiKey, payload, 240000);
+                    singleUsage = usage;
+                    const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) throw new Error('ไม่ได้รับผลลัพธ์จาก AI');
+                    parsed = JSON.parse(rawText);
+                } catch (apiErr) {
+                    console.error('Gemini API Error:', apiErr);
+                    document.getElementById('viewProcessing').classList.add('hidden');
+                    await refreshHistoryList().catch(() => {});
+                    showToast(`เกิดข้อผิดพลาดจาก API: ${apiErr.message}`, 'error');
+                    return;
+                }
+
+                setProcessingStep(3, 100, 'กำลังจัดเก็บข้อมูล...');
+                const speakerMap = {};
+                (parsed.speakerBreakdown || []).forEach(s => { speakerMap[s.speaker] = s.speaker; });
+                (parsed.transcript || []).forEach(t => { if (!speakerMap[t.speaker]) speakerMap[t.speaker] = t.speaker; });
+
+                workingNote.status = 'completed';
+                workingNote.title = parsed.title || fileName;
+                workingNote.summaryData = parsed;
+                workingNote.speakerMap = speakerMap;
+                workingNote.actionStates = (parsed.actionItems || []).map(() => false);
+                workingNote.tokenUsage = buildNoteTokenUsage(null, null, modelId, singleUsage);
+            }
+
+            // CHECKPOINT 2: Finalize & Open Workspace
+            allNotesCache = [workingNote, ...allNotesCache.filter(n => n.id !== noteId)];
             let storageNotice = '';
             try {
-                const saveResult = await dbPutNote(newNote);
+                const saveResult = await dbPutNote(workingNote);
                 if (saveResult.storage === 'localStorage') storageNotice = ' (โหมดสำรองข้อความ)';
                 else if (saveResult.storage === 'memory') storageNotice = ' (แสดงผลชั่วคราวใน RAM)';
             } catch {
@@ -3005,8 +3787,55 @@ ${tpl.instruction}${glossaryBlock}
 
             await refreshHistoryList().catch(() => {});
             document.getElementById('viewProcessing').classList.add('hidden');
-            await openWorkspace(newNote.id);
-            showToast(`สรุปบทสนทนาเรียบร้อยแล้ว${storageNotice}`, 'success');
+            await openWorkspace(workingNote.id);
+            const costMsg = workingNote.tokenUsage?.estimatedThb ? ` (~฿${workingNote.tokenUsage.estimatedThb.toFixed(2)})` : '';
+            showToast(`สรุปบทสนทนาเรียบร้อยแล้ว${costMsg}${storageNotice}`, 'success');
+        }
+
+        async function retryCurrentNoteStage2() {
+            if (!currentNote) return;
+            const apiKey = getActiveApiKey();
+            if (!apiKey) {
+                showToast('กรุณากรอก Gemini API Key ใน Settings ก่อนสรุป', 'error');
+                openSettingsModal();
+                return;
+            }
+            const stage2Model = getActiveModelId();
+            const btn = document.querySelector('#wsStage2RetryBanner button');
+            const origText = btn ? btn.textContent : '';
+            if (btn) { btn.disabled = true; btn.textContent = 'กำลังสรุป Stage 2...'; }
+
+            try {
+                const s2 = await runStage2Summarization(currentNote, apiKey, stage2Model);
+                const mergedSpeakerMap = { ...(currentNote.speakerMap || {}) };
+                (s2.summaryData.speakerBreakdown || []).forEach(sp => {
+                    if (!mergedSpeakerMap[sp.speaker]) mergedSpeakerMap[sp.speaker] = sp.speaker;
+                });
+
+                currentNote.status = 'completed';
+                currentNote.title = s2.summaryData.title || currentNote.title;
+                currentNote.summaryData = s2.summaryData;
+                currentNote.speakerMap = mergedSpeakerMap;
+                currentNote.actionStates = (s2.summaryData.actionItems || []).map(() => false);
+                currentNote.tokenUsage = buildNoteTokenUsage(
+                    currentNote.tokenUsage?.stage1Model || getStage1ModelId(),
+                    currentNote.tokenUsage?.stage1 || null,
+                    stage2Model,
+                    s2.usage
+                );
+
+                await dbPutNote(currentNote);
+                await refreshHistoryList().catch(() => {});
+                renderWorkspaceContent();
+                switchWorkspaceTab('brief');
+                const costMsg = currentNote.tokenUsage?.estimatedThb ? ` (~฿${currentNote.tokenUsage.estimatedThb.toFixed(2)})` : '';
+                showToast(`สรุป Stage 2 สำเร็จแล้ว${costMsg}`, 'success');
+            } catch (err) {
+                console.error('Retry Stage 2 error:', err);
+                showToast(`สรุป Stage 2 ไม่สำเร็จ: ${err.message}`, 'error');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = origText; }
+            }
         }
 
         // =====================================================================
@@ -3128,6 +3957,31 @@ ${tpl.instruction}${glossaryBlock}
             document.getElementById('wsTemplateBadge').textContent = tpl.label;
             document.getElementById('wsDate').textContent = new Date(currentNote.createdAt).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
             document.getElementById('wsDuration').textContent = formatDuration(currentNote.durationSeconds || 0);
+
+            const usageBadge = document.getElementById('wsUsageBadge');
+            if (usageBadge) {
+                const u = currentNote.tokenUsage;
+                if (u && (u.stage1 || u.stage2)) {
+                    const totTok = (u.stage1?.totalTokenCount || 0) + (u.stage2?.totalTokenCount || 0);
+                    const costStr = Number.isFinite(u.estimatedThb) ? `~฿${u.estimatedThb.toFixed(2)}` : '';
+                    usageBadge.textContent = `${costStr}${costStr && totTok ? ' · ' : ''}${totTok ? formatCompactTokens(totTok) + ' tok' : ''}`;
+                    usageBadge.classList.remove('hidden');
+                } else {
+                    usageBadge.classList.add('hidden');
+                }
+            }
+
+            const retryBanner = document.getElementById('wsStage2RetryBanner');
+            if (retryBanner) {
+                const needsStage2 = currentNote.status === 'stage1_done';
+                retryBanner.classList.toggle('hidden', !needsStage2);
+                if (needsStage2) {
+                    const rTitle = document.getElementById('wsStage2RetryTitle');
+                    const rDesc = document.getElementById('wsStage2RetryDesc');
+                    if (rTitle) rTitle.textContent = 'ถอดเสียง Stage 1 สำเร็จแล้ว — รอสรุป Stage 2';
+                    if (rDesc) rDesc.textContent = 'กดปุ่มด้านขวาเพื่อสรุป 5 ส่วนจาก Transcript ทันที (ไม่เสียค่าถอดเสียงซ้ำ)';
+                }
+            }
 
             // 01 // TL;DR
             document.getElementById('wsTldr').innerHTML = highlightTextHtml(data.tldr || '-');
@@ -3388,13 +4242,26 @@ ${tpl.instruction}${glossaryBlock}
             renderAskChatList();
 
             try {
+                const apiKey = getActiveApiKey();
+                if (!apiKey) throw new Error('กรุณากรอก Gemini API Key ใน Settings ก่อนใช้งาน');
+
                 const d = currentNote.summaryData || {};
                 const transcriptText = (d.transcript || [])
                     .map(t => `[${t.timestamp || formatDuration(t.seconds)}] ${getSpeakerDisplayName(t.speaker)}: ${t.text}`)
                     .join('\n');
 
-                const contextText = `หัวข้อ: ${currentNote.title}\nสรุป TL;DR: ${d.tldr || ''}\n\nบทสนทนาทั้งหมด:\n${transcriptText}`;
+                let contextText = `หัวข้อ: ${currentNote.title}\nสรุป TL;DR: ${d.tldr || ''}`;
+                if (transcriptText) {
+                    contextText += `\n\nบทสนทนาทั้งหมด:\n${transcriptText}`;
+                } else {
+                    const kt = (d.keyTakeaways || []).map(k => `- ${k.title}: ${k.insight} [${k.timestamp}]`).join('\n');
+                    const sb = (d.speakerBreakdown || []).map(s => `${getSpeakerDisplayName(s.speaker)}: ${(s.points || []).join('; ')}`).join('\n');
+                    const dc = (d.decisions || []).map(x => `- ${x.text} [${x.timestamp}]`).join('\n');
+                    const ai = (d.actionItems || []).map(a => `- ${a.task} (${a.owner} / ${a.deadline}) [${a.timestamp}]`).join('\n');
+                    contextText += `\n\nประเด็นสำคัญ:\n${kt || '-'}\n\nมุมมองผู้พูด:\n${sb || '-'}\n\nมติ:\n${dc || '-'}\n\nAction Items:\n${ai || '-'}`;
+                }
 
+                const modelId = getActiveModelId();
                 const payload = {
                     systemInstruction: {
                         parts: [{
@@ -3408,19 +4275,13 @@ ${tpl.instruction}${glossaryBlock}
                     contents: [{
                         role: 'user',
                         parts: [{ text: `${contextText}\n\nคำถามของผู้ใช้: ${question}` }]
-                    }]
+                    }],
+                    generationConfig: {
+                        thinkingConfig: buildThinkingConfig(modelId)
+                    }
                 };
 
-                const modelId = getActiveModelId();
-                const apiKey = getActiveApiKey();
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${apiKey}`;
-
-                const res = await fetchWithBackoff(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const json = await res.json();
+                const { json } = await callGeminiWithThinkingFallback(modelId, apiKey, payload, 120000);
                 const answer = json?.candidates?.[0]?.content?.parts?.[0]?.text || 'ไม่สามารถตอบคำถามได้ในขณะนี้';
 
                 currentNote.qaHistory[currentNote.qaHistory.length - 1] = { role: 'assistant', text: answer };
@@ -3540,51 +4401,42 @@ ${tpl.instruction}${glossaryBlock}
                 return;
             }
 
-            const modelId = getActiveModelId();
             const apiKey = getActiveApiKey();
-            resetProcessingUI(`RE-SUMMARIZE // ${TEMPLATES[newTemplateKey].label}`, modelId);
-            setProcessingStep(2);
+            if (!apiKey) {
+                showToast('กรุณากรอก Gemini API Key ใน Settings ก่อนสรุปใหม่', 'error');
+                openSettingsModal();
+                return;
+            }
+
+            const modelId = getActiveModelId();
+            resetProcessingUI(`RE-SUMMARIZE // ${TEMPLATES[newTemplateKey].label}`, modelId, false);
+            setProcessingStep(2, 0, `กำลังสรุปใหม่ด้วย ${shortModelName(modelId)} (ส่งเฉพาะ Text)...`);
             document.getElementById('viewProcessing').classList.remove('hidden');
 
             try {
-                const transcriptText = transcript
-                    .map(t => `[${t.timestamp || formatDuration(t.seconds)}] ${getSpeakerDisplayName(t.speaker)}: ${t.text}`)
-                    .join('\n');
+                const { summaryData, usage } = await runStage2Summarization({ ...currentNote, template: newTemplateKey }, apiKey, modelId);
 
-                const payload = {
-                    systemInstruction: { parts: [{ text: buildSystemPrompt(newTemplateKey, currentNote.glossary || '') }] },
-                    contents: [{
-                        role: 'user',
-                        parts: [{ text: `จากบทสนทนาต่อไปนี้ ให้สรุปใจความสำคัญใหม่ทั้ง 5 Section ตามโหมดที่กำหนด พร้อมแนบเวลาอ้างอิง [MM:SS] ให้ครบ:\n\n${transcriptText}` }]
-                    }],
-                    generationConfig: {
-                        responseMimeType: 'application/json',
-                        responseSchema: buildSummarySchema(false)
-                    }
-                };
-
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${apiKey}`;
-                const res = await fetchWithBackoff(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                setProcessingStep(3, 100, 'กำลังบันทึกผลสรุปใหม่...');
+                const mergedSpeakerMap = { ...(currentNote.speakerMap || {}) };
+                (summaryData.speakerBreakdown || []).forEach(sp => {
+                    if (!mergedSpeakerMap[sp.speaker]) mergedSpeakerMap[sp.speaker] = sp.speaker;
                 });
 
-                setProcessingStep(3);
-                const json = await res.json();
-                const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!rawText) throw new Error('ไม่ได้รับผลลัพธ์จาก AI');
-                const parsed = JSON.parse(rawText);
-
+                currentNote.status = 'completed';
                 currentNote.template = newTemplateKey;
-                currentNote.title = parsed.title || currentNote.title;
-                currentNote.summaryData = {
-                    ...parsed,
-                    transcript: transcript // Keep original transcript intact
-                };
-                currentNote.actionStates = (parsed.actionItems || []).map(() => false);
+                currentNote.title = summaryData.title || currentNote.title;
+                currentNote.summaryData = summaryData;
+                currentNote.speakerMap = mergedSpeakerMap;
+                currentNote.actionStates = (summaryData.actionItems || []).map(() => false);
+                currentNote.tokenUsage = buildNoteTokenUsage(
+                    currentNote.tokenUsage?.stage1Model || null,
+                    currentNote.tokenUsage?.stage1 || null,
+                    modelId,
+                    usage
+                );
 
                 await dbPutNote(currentNote);
+                await refreshHistoryList().catch(() => {});
                 renderWorkspaceContent();
                 switchWorkspaceTab('brief');
                 showToast(`สรุปใหม่ในโหมด "${TEMPLATES[newTemplateKey].label}" เรียบร้อยแล้ว`, 'success');
@@ -3620,26 +4472,43 @@ ${tpl.instruction}${glossaryBlock}
             const d = currentNote.summaryData || {};
             const tpl = TEMPLATES[currentNote.template] || TEMPLATES.meeting;
             const dateStr = new Date(currentNote.createdAt).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+            const durStr = formatDuration(currentNote.durationSeconds || 0);
 
             if (fmt === 'line') {
-                let txt = `📌 ${currentNote.title}\n🗓 ${dateStr} (${tpl.label})\n\n`;
-                txt += `▸ สรุปสั้นๆ:\n${d.tldr || '-'}\n\n`;
+                let txt = `📌 ${currentNote.title}\n🗓 ${dateStr} · ⏱ ${durStr} (${tpl.label})\n`;
+                txt += `━━━━━━━━━━━━━━━━\n\n`;
+                txt += `📝 01 // TL;DR (สรุปภาพรวม)\n${d.tldr || '-'}\n\n`;
                 if (d.keyTakeaways?.length) {
-                    txt += `▸ ประเด็นสำคัญ:\n`;
-                    d.keyTakeaways.forEach(k => { txt += `• ${k.title}: ${k.insight}\n`; });
+                    txt += `💡 02 // KEY TAKEAWAYS\n`;
+                    d.keyTakeaways.forEach(k => {
+                        const ts = k.timestamp ? ` [${k.timestamp}]` : '';
+                        txt += `• ${k.title}: ${k.insight}${ts}\n`;
+                    });
+                    txt += `\n`;
+                }
+                if (d.speakerBreakdown?.length) {
+                    txt += `🎙️ 03 // SPEAKER BREAKDOWN\n`;
+                    d.speakerBreakdown.forEach(s => {
+                        txt += `▸ ${getSpeakerDisplayName(s.speaker)}\n`;
+                        (s.points || []).forEach(p => { txt += `  - ${p}\n`; });
+                    });
                     txt += `\n`;
                 }
                 if (d.decisions?.length) {
-                    txt += `✅ มติที่ตกลงกัน:\n`;
-                    d.decisions.forEach(dec => { txt += `• ${dec.text}\n`; });
+                    txt += `✅ 04 // DECISIONS MADE\n`;
+                    d.decisions.forEach(dec => {
+                        const ts = dec.timestamp ? ` [${dec.timestamp}]` : '';
+                        txt += `• ${dec.text}${ts}\n`;
+                    });
                     txt += `\n`;
                 }
                 if (d.actionItems?.length) {
-                    txt += `📋 สิ่งที่ต้องทำต่อ:\n`;
+                    txt += `📋 05 // ACTION ITEMS\n`;
                     d.actionItems.forEach((a, i) => {
                         const mark = currentNote.actionStates?.[i] ? '☑' : '☐';
                         const meta = [a.owner, a.deadline].filter(Boolean).join(' / ');
-                        txt += `${mark} ${a.task}${meta ? ` (${meta})` : ''}\n`;
+                        const ts = a.timestamp ? ` [${a.timestamp}]` : '';
+                        txt += `${mark} ${a.task}${meta ? ` (${meta})` : ''}${ts}\n`;
                     });
                 }
                 return txt.trim();
@@ -3647,7 +4516,7 @@ ${tpl.instruction}${glossaryBlock}
 
             if (fmt === 'markdown') {
                 let md = `# ${currentNote.title}\n`;
-                md += `> **โหมด:** ${tpl.label} | **วันที่:** ${dateStr} | **ความยาว:** ${formatDuration(currentNote.durationSeconds)}\n\n`;
+                md += `> **โหมด:** ${tpl.label} | **วันที่:** ${dateStr} | **ความยาว:** ${durStr}\n\n`;
                 md += `## 01 // TL;DR\n${d.tldr || '-'}\n\n`;
                 if (d.keyTakeaways?.length) {
                     md += `## 02 // Key Takeaways\n`;
@@ -3679,26 +4548,41 @@ ${tpl.instruction}${glossaryBlock}
             }
 
             // Formal Meeting Minutes
-            let f = `บันทึกสรุปการประชุม\n`;
+            let f = `บันทึกสรุปการประชุม (Formal Minutes)\n`;
             f += `เรื่อง: ${currentNote.title}\n`;
-            f += `วันและเวลา: ${dateStr} (ความยาว ${formatDuration(currentNote.durationSeconds)})\n`;
+            f += `วันและเวลา: ${dateStr} (ความยาว ${durStr})\n`;
             f += `ผู้เข้าร่วม: ${(d.speakerBreakdown || []).map(s => getSpeakerDisplayName(s.speaker)).join(', ') || '-'}\n`;
-            f += `----------------------------------------\n\n`;
-            f += `1. บทสรุปผู้บริหาร\n${d.tldr || '-'}\n\n`;
+            f += `========================================\n\n`;
+            f += `1. บทสรุปผู้บริหาร (TL;DR)\n${d.tldr || '-'}\n\n`;
             if (d.keyTakeaways?.length) {
-                f += `2. สาระสำคัญจากการหารือ\n`;
-                d.keyTakeaways.forEach((k, i) => { f += `   2.${i + 1} ${k.title} — ${k.insight}\n`; });
+                f += `2. สาระสำคัญจากการหารือ (Key Takeaways)\n`;
+                d.keyTakeaways.forEach((k, i) => {
+                    const ts = k.timestamp ? ` [${k.timestamp}]` : '';
+                    f += `   2.${i + 1} ${k.title} — ${k.insight}${ts}\n`;
+                });
+                f += `\n`;
+            }
+            if (d.speakerBreakdown?.length) {
+                f += `3. ประเด็นและข้อเสนอตามผู้เข้าร่วม (Speaker Breakdown)\n`;
+                d.speakerBreakdown.forEach((s, i) => {
+                    f += `   3.${i + 1} ${getSpeakerDisplayName(s.speaker)}\n`;
+                    (s.points || []).forEach(p => { f += `       - ${p}\n`; });
+                });
                 f += `\n`;
             }
             if (d.decisions?.length) {
-                f += `3. มติที่ประชุม\n`;
-                d.decisions.forEach((dec, i) => { f += `   3.${i + 1} ${dec.text}\n`; });
+                f += `4. มติที่ประชุม (Decisions Made)\n`;
+                d.decisions.forEach((dec, i) => {
+                    const ts = dec.timestamp ? ` [${dec.timestamp}]` : '';
+                    f += `   4.${i + 1} ${dec.text}${ts}\n`;
+                });
                 f += `\n`;
             }
             if (d.actionItems?.length) {
-                f += `4. แผนการดำเนินงานต่อ (Action Items)\n`;
+                f += `5. แผนการดำเนินงานต่อ (Action Items)\n`;
                 d.actionItems.forEach((a, i) => {
-                    f += `   4.${i + 1} ${a.task} | ผู้รับผิดชอบ: ${a.owner || '-'} | กำหนดส่ง: ${a.deadline || '-'}\n`;
+                    const ts = a.timestamp ? ` [${a.timestamp}]` : '';
+                    f += `   5.${i + 1} ${a.task} | ผู้รับผิดชอบ: ${a.owner || '-'} | กำหนดส่ง: ${a.deadline || '-'}${ts}\n`;
                 });
             }
             return f.trim();
@@ -3838,9 +4722,15 @@ ${tpl.instruction}${glossaryBlock}
         // =====================================================================
         function openSettingsModal() {
             document.getElementById('apiKeyInput').value = localStorage.getItem(LS_API_KEY) || '';
+            pendingPipelineMode = getPipelineMode();
+            const s1Input = document.getElementById('stage1ModelInput');
+            if (s1Input) s1Input.value = getStage1ModelId();
+            const s1Think = document.getElementById('stage1ThinkOffToggle');
+            if (s1Think) s1Think.checked = isStage1ThinkingOff();
             document.getElementById('modelIdInput').value = getActiveModelId();
             pendingThinkingLevel = getActiveThinkingLevel();
             updateThemeButtonsUI();
+            updatePipelineButtonsUI();
             updateThinkingButtonsUI();
             document.getElementById('settingsModal').classList.remove('hidden');
         }
@@ -3856,13 +4746,22 @@ ${tpl.instruction}${glossaryBlock}
         function saveSettings() {
             const key = document.getElementById('apiKeyInput').value.trim();
             const model = document.getElementById('modelIdInput').value.trim() || DEFAULT_MODEL_ID;
+            const s1Model = (document.getElementById('stage1ModelInput')?.value || '').trim() || DEFAULT_STAGE1_MODEL;
+            const s1ThinkOff = document.getElementById('stage1ThinkOffToggle')?.checked !== false;
+
             if (key) localStorage.setItem(LS_API_KEY, key);
             else localStorage.removeItem(LS_API_KEY);
+            localStorage.setItem(LS_PIPELINE_MODE, pendingPipelineMode || DEFAULT_PIPELINE_MODE);
+            localStorage.setItem(LS_STAGE1_MODEL, s1Model);
+            localStorage.setItem(LS_STAGE1_THINK_OFF, s1ThinkOff ? '1' : '0');
             localStorage.setItem(LS_MODEL_ID, model);
             localStorage.setItem(LS_THINKING_LEVEL, pendingThinkingLevel || DEFAULT_THINKING_LEVEL);
             updateActiveModelTag();
             closeSettingsModal();
-            showToast(`บันทึกการตั้งค่าแล้ว (${model} · ${getActiveThinkingLevel()})`, 'success');
+            const modeDesc = getPipelineMode() === 'two_stage'
+                ? `2-Stage: ${shortModelName(s1Model)} → ${shortModelName(model)}`
+                : `1-Stage: ${shortModelName(model)}`;
+            showToast(`บันทึกการตั้งค่าแล้ว (${modeDesc} · ${getActiveThinkingLevel()})`, 'success');
         }
 
         function requestClearAllData() {
@@ -3894,7 +4793,32 @@ ${tpl.instruction}${glossaryBlock}
         async function confirmRenameSpeaker() {
             const newName = document.getElementById('renameSpeakerInput').value.trim();
             if (newName && editingSpeakerId && currentNote) {
+                const oldDisplayName = getSpeakerDisplayName(editingSpeakerId);
                 currentNote.speakerMap[editingSpeakerId] = newName;
+
+                const cascade = document.getElementById('renameCascadeToggle')?.checked !== false;
+                if (cascade && currentNote.summaryData) {
+                    const targets = Array.from(new Set([oldDisplayName, editingSpeakerId].filter(s => s && s !== newName)));
+                    const replaceInStr = (str) => {
+                        if (typeof str !== 'string') return str;
+                        let out = str;
+                        targets.forEach(t => {
+                            const rx = new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+                            out = out.replace(rx, newName);
+                        });
+                        return out;
+                    };
+                    const d = currentNote.summaryData;
+                    d.tldr = replaceInStr(d.tldr);
+                    (d.keyTakeaways || []).forEach(k => { k.title = replaceInStr(k.title); k.insight = replaceInStr(k.insight); });
+                    (d.speakerBreakdown || []).forEach(sp => { sp.points = (sp.points || []).map(replaceInStr); });
+                    (d.decisions || []).forEach(dec => { dec.text = replaceInStr(dec.text); });
+                    (d.actionItems || []).forEach(a => {
+                        a.task = replaceInStr(a.task);
+                        a.owner = replaceInStr(a.owner);
+                    });
+                }
+
                 await dbPutNote(currentNote);
                 renderWorkspaceContent();
                 showToast(`เปลี่ยนชื่อเป็น "${newName}" แล้ว`, 'success');
