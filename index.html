@@ -2755,7 +2755,9 @@
                 const mp4boxfile = MP4Box.createFile();
                 let audioTrack = null;
                 let hasVideoTrack = false;
+                let pcmMode = false;
                 const audioChunksOut = [];
+                const pcmSamplesOut = [];
                 let finalized = false;
 
                 mp4boxfile.onError = (e) => {
@@ -2767,13 +2769,21 @@
                 };
 
                 mp4boxfile.onReady = (info) => {
-                    hasVideoTrack = (info.videoTracks || []).length > 0;
-                    audioTrack = (info.audioTracks || [])[0] || null;
+                    const allTracks = [
+                        ...(info.tracks || []),
+                        ...(info.otherTracks || [])
+                    ];
+                    hasVideoTrack = (info.videoTracks || []).length > 0 || allTracks.some(t => t.type === 'video' || t.video);
+                    audioTrack = (info.audioTracks || [])[0]
+                        || allTracks.find(t => t.type === 'audio' || t.audio || /^(mp4a|aac|opus|flac|mp3|ac-3|ec-3|lpcm|sowt|twos|alac|in24|fl32|raw)/i.test(t.codec || ''))
+                        || null;
+
                     if (!audioTrack) {
                         if (!finalized) {
                             finalized = true;
                             if (isLarge) document.getElementById('viewProcessing').classList.add('hidden');
-                            reject(new Error('ไม่พบแทร็กเสียงในไฟล์วิดีโอนี้'));
+                            const trackSummary = allTracks.map(t => `${t.type || 'unknown'}:${t.codec || '?'}`).join(', ') || 'ไม่มี';
+                            reject(new Error(`ไม่พบแทร็กเสียงในไฟล์วิดีโอนี้ (แทร็กที่พบ: ${trackSummary})`));
                         }
                         return;
                     }
@@ -2783,12 +2793,20 @@
                         resolve({ blob: file, mimeType: 'audio/mp4', fileName: file.name });
                         return;
                     }
-                    mp4boxfile.setSegmentOptions(audioTrack.id, null, { nbSamples: 500 });
-                    const initSegs = mp4boxfile.initializeSegmentation();
-                    initSegs.forEach(seg => {
-                        if (seg?.buffer) audioChunksOut.push(seg.buffer);
-                    });
-                    mp4boxfile.start();
+
+                    const codec = (audioTrack.codec || '').toLowerCase();
+                    if (/^(sowt|twos|lpcm|in24|fl32|raw)/.test(codec)) {
+                        pcmMode = true;
+                        mp4boxfile.setExtractionOptions(audioTrack.id, null, { nbSamples: 2000 });
+                        mp4boxfile.start();
+                    } else {
+                        mp4boxfile.setSegmentOptions(audioTrack.id, null, { nbSamples: 500 });
+                        const initSegs = mp4boxfile.initializeSegmentation();
+                        initSegs.forEach(seg => {
+                            if (seg?.buffer) audioChunksOut.push(seg.buffer);
+                        });
+                        mp4boxfile.start();
+                    }
                 };
 
                 mp4boxfile.onSegment = (id, user, buffer, sampleNumber) => {
@@ -2800,9 +2818,75 @@
                     } catch {}
                 };
 
+                mp4boxfile.onSamples = (id, user, samples) => {
+                    if (!pcmMode || !samples?.length) return;
+                    for (const s of samples) {
+                        if (s?.data) pcmSamplesOut.push(s.data);
+                    }
+                    try {
+                        const last = samples[samples.length - 1];
+                        if (typeof mp4boxfile.releaseUsedSamples === 'function' && last && Number.isFinite(last.number)) {
+                            mp4boxfile.releaseUsedSamples(id, last.number);
+                        }
+                    } catch {}
+                };
+
                 const chunkSize = 8 * 1024 * 1024;
                 let offset = 0;
                 let chunksProcessed = 0;
+
+                const buildWavFromPcm = (chunks, track) => {
+                    const codec = (track.codec || '').toLowerCase();
+                    const sampleRate = track.audio?.sample_rate || 48000;
+                    const channels = track.audio?.channel_count || 2;
+                    let totalBytes = 0;
+                    chunks.forEach(c => { totalBytes += c.byteLength; });
+
+                    let bitsPerSample = 16;
+                    if (codec.startsWith('in24')) bitsPerSample = 24;
+                    else if (codec.startsWith('fl32')) bitsPerSample = 32;
+
+                    const isBigEndian = codec.startsWith('twos') || codec.startsWith('in24');
+                    const outChunks = [];
+
+                    // Write 44-byte WAV header (normalize big-endian 16-bit twos -> little-endian 16-bit)
+                    const header = new ArrayBuffer(44);
+                    const dv = new DataView(header);
+                    const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i)); };
+                    const audioFormat = codec.startsWith('fl32') ? 3 : 1;
+                    const blockAlign = channels * (bitsPerSample / 8);
+                    const byteRate = sampleRate * blockAlign;
+
+                    writeStr(0, 'RIFF');
+                    dv.setUint32(4, 36 + totalBytes, true);
+                    writeStr(8, 'WAVE');
+                    writeStr(12, 'fmt ');
+                    dv.setUint32(16, 16, true);
+                    dv.setUint16(20, audioFormat, true);
+                    dv.setUint16(22, channels, true);
+                    dv.setUint32(24, sampleRate, true);
+                    dv.setUint32(28, byteRate, true);
+                    dv.setUint16(32, blockAlign, true);
+                    dv.setUint16(34, bitsPerSample, true);
+                    writeStr(36, 'data');
+                    dv.setUint32(40, totalBytes, true);
+                    outChunks.push(header);
+
+                    for (const c of chunks) {
+                        const u8 = new Uint8Array(c.buffer, c.byteOffset, c.byteLength);
+                        if (isBigEndian && bitsPerSample === 16) {
+                            const swapped = new Uint8Array(u8.length);
+                            for (let i = 0; i + 1 < u8.length; i += 2) {
+                                swapped[i] = u8[i + 1];
+                                swapped[i + 1] = u8[i];
+                            }
+                            outChunks.push(swapped);
+                        } else {
+                            outChunks.push(u8);
+                        }
+                    }
+                    return new Blob(outChunks, { type: 'audio/wav' });
+                };
 
                 const pumpNextChunk = async () => {
                     try {
@@ -2826,17 +2910,33 @@
                         if (!finalized) {
                             mp4boxfile.flush();
                             finalized = true;
-                            if (audioChunksOut.length === 0) {
-                                if (isLarge) document.getElementById('viewProcessing').classList.add('hidden');
-                                reject(new Error('ไม่สามารถแยกแทร็กเสียงออกจากวิดีโอได้'));
-                                return;
+
+                            let audioBlob, outMime, outExt;
+                            if (pcmMode) {
+                                if (pcmSamplesOut.length === 0) {
+                                    if (isLarge) document.getElementById('viewProcessing').classList.add('hidden');
+                                    reject(new Error('ไม่สามารถดึงข้อมูลเสียง PCM จากไฟล์ .mov ได้'));
+                                    return;
+                                }
+                                audioBlob = buildWavFromPcm(pcmSamplesOut, audioTrack);
+                                outMime = 'audio/wav';
+                                outExt = '_audio.wav';
+                            } else {
+                                if (audioChunksOut.length === 0) {
+                                    if (isLarge) document.getElementById('viewProcessing').classList.add('hidden');
+                                    reject(new Error('ไม่สามารถแยกแทร็กเสียงออกจากวิดีโอได้'));
+                                    return;
+                                }
+                                audioBlob = new Blob(audioChunksOut, { type: 'audio/mp4' });
+                                outMime = 'audio/mp4';
+                                outExt = '_audio.m4a';
                             }
-                            const audioBlob = new Blob(audioChunksOut, { type: 'audio/mp4' });
-                            const outName = file.name.replace(/\.(mp4|mov|m4v)$/i, '') + '_audio.m4a';
+
+                            const outName = file.name.replace(/\.(mp4|mov|m4v)$/i, '') + outExt;
                             const savedPct = Math.max(0, Math.round((1 - audioBlob.size / file.size) * 100));
                             const outMb = (audioBlob.size / (1024 * 1024)).toFixed(1);
                             showToast(`แยกเสียงสำเร็จ! เหลือ ${outMb} MB (ลดลง ${savedPct}% · ไม่เสีย Video Tokens)`, 'success');
-                            resolve({ blob: audioBlob, mimeType: 'audio/mp4', fileName: outName });
+                            resolve({ blob: audioBlob, mimeType: outMime, fileName: outName });
                         }
                     } catch (err) {
                         if (!finalized) {
