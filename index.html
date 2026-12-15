@@ -3424,7 +3424,17 @@ ${tpl.instruction}${glossaryBlock}
                             type: 'OBJECT',
                             properties: {
                                 speaker: { type: 'STRING' },
-                                points: { type: 'ARRAY', items: { type: 'STRING' } }
+                                points: {
+                                    type: 'ARRAY',
+                                    items: {
+                                        type: 'OBJECT',
+                                        properties: {
+                                            text: { type: 'STRING' },
+                                            ts: { type: 'STRING' }
+                                        },
+                                        required: ['text', 'ts']
+                                    }
+                                }
                             },
                             required: ['speaker', 'points']
                         }
@@ -3474,7 +3484,15 @@ ${tpl.instruction}${glossaryBlock}
                 }),
                 speakerBreakdown: (data.speakerBreakdown || []).map(sp => ({
                     speaker: sp.speaker || 'ผู้พูด',
-                    points: Array.isArray(sp.points) ? sp.points : []
+                    points: Array.isArray(sp.points) ? sp.points.map(p => {
+                        if (typeof p === 'string') return { text: p, timestamp: '', seconds: 0 };
+                        const ts = p?.timestamp || p?.ts || '';
+                        return {
+                            text: p?.text || '',
+                            timestamp: ts,
+                            seconds: Number.isFinite(p?.seconds) ? p.seconds : (ts ? parseTimestampToSeconds(ts) : 0)
+                        };
+                    }).filter(p => p.text) : []
                 })),
                 decisions: (data.decisions || []).map(d => {
                     const ts = d.timestamp || d.ts || '00:00';
@@ -3498,23 +3516,38 @@ ${tpl.instruction}${glossaryBlock}
             };
         }
 
-        function buildStage2Prompt(templateKey, glossaryText, compactTranscript) {
+        function buildStage2Prompt(templateKey, glossaryText, compactTranscript, durationSeconds = 0) {
             const tpl = TEMPLATES[templateKey] || TEMPLATES.meeting;
             const glossaryBlock = glossaryText
                 ? `\nContext & Glossary (สะกดชื่อ/ศัพท์ตามนี้): ${glossaryText}`
                 : '';
 
+            let durSec = Number(durationSeconds) || 0;
+            if (!durSec && compactTranscript) {
+                const tsMatches = [...compactTranscript.matchAll(/^(\d{1,2}:\d{2}(?::\d{2})?)\|/gm)];
+                if (tsMatches.length) {
+                    durSec = parseTimestampToSeconds(tsMatches[tsMatches.length - 1][1]);
+                }
+            }
+            const durMin = Math.max(1, Math.round(durSec / 60));
+            const endLabel = durSec > 0 ? formatDuration(durSec) : 'นาทีสุดท้าย';
+            const takeawayRange = durMin >= 45 ? '6–10 ข้อ (เฉลี่ย 1–2 ประเด็นต่อทุกๆ 10–15 นาที)'
+                : durMin >= 20 ? '4–7 ข้อ'
+                : '3–5 ข้อ';
+
             return `คุณคือบรรณาธิการสรุปการประชุมระดับมืออาชีพ (MONO // VOICE BRIEF)
 ${tpl.instruction}${glossaryBlock}
+ความยาวการประชุม: ~${durMin} นาที (00:00 ถึง ${endLabel})
 
-กฎเหล็ก (Zero Missing Points + Token Efficiency):
-1. ตีความบริบทและเกลาคำที่ ASR อาจฟังเพี้ยนเล็กน้อยให้ถูกต้องตามบริบท (ห้ามเปลี่ยนความหมายหรือเดาตัวเลขเอง)
-2. ครบถ้วนทุกประเด็นสำคัญ ตัวเลข เงื่อนไข และความเห็นแย้ง แต่เขียนกระชับ อ่านไว ห้ามเกริ่นนำ
-3. 01 tldr: สรุป 2-4 บรรทัด (ใคร คุยเรื่องอะไร ได้ข้อสรุปอะไร)
-4. 02 keyTakeaways: ครบทุกหัวข้อสำคัญที่คุยกัน (ไม่จำกัดแค่ 3 ข้อหากมีหลายเรื่อง) พร้อม ts ("MM:SS") จาก Transcript
-5. 03 speakerBreakdown: แยกจุดยืน/ข้อเสนอ/ประเด็นหลักของผู้พูดแต่ละคนให้ครบทุกคนที่มีบทบาท (ใช้ชื่อจริงจาก @S1=...)
-6. 04 decisions: ใส่เฉพาะมติที่ตกลงกันแล้วจริง พร้อม ts (ไม่มีส่ง [])
-7. 05 actionItems: ระบุ task, owner, deadline, ts ให้ชัดเจน
+กฎเหล็ก (Zero Missing Points + Full-Timeline Coverage + Concrete Details):
+1. Full-Timeline Coverage (ห้ามตกหล่นช่วงท้าย): ต้องไล่เก็บประเด็นสำคัญตั้งแต่ 00:00 จนถึง ${endLabel} ให้ครบทุกช่วงเวลา ห้ามสรุปกระจุกเฉพาะช่วงต้นชั่วโมงเด็ดขาด ทุกประเด็นสำคัญหรือการอัปเดตสถานะใน 03 speakerBreakdown ต้องถูกสะท้อนอยู่ใน 02 keyTakeaways หรือ 04/05 ด้วย
+2. Concrete Details Over Vague Labels (ห้ามสรุปกว้าง): ห้ามเขียนลอยๆ เช่น "อัปเดตสถานะระบบ", "ระบุ Defect ที่ค้าง", "จัดการระบบตามแผน" — ต้องระบุ ชื่อโมดูล / ชื่อฟอร์ม / ชื่อตาราง (Table) / ลักษณะ Defect / ตัวเลข / วันที่เป้าหมาย ให้ชัดเจนภายใน 1–2 บรรทัดต่อข้อ
+3. เกลาคำที่ ASR ฟังเพี้ยนเล็กน้อยให้ถูกต้องตามบริบทโดยห้ามเปลี่ยนความหมายหรือเดาตัวเลขเอง
+4. 01 tldr: สรุป 2–4 บรรทัด (ใคร คุยเรื่องอะไร ได้ข้อสรุปอะไร ครอบคลุมถึงช่วงท้าย)
+5. 02 keyTakeaways: จำนวน ${takeawayRange} ไล่เรียงตามเวลาจากต้นจนจบ พร้อม ts ("MM:SS") จาก Transcript
+6. 03 speakerBreakdown: แยกจุดยืน/ข้อเสนอ/ประเด็นหลักของผู้พูดแต่ละคนให้ครบทุกคน (ใช้ชื่อจริงจาก @S1=...) โดยแต่ละจุดย่อยต้องเป็น { text, ts } แนบเวลา ts ("MM:SS") ที่คนนั้นพูดจริง
+7. 04 decisions: เฉพาะมติที่ตกลงกันแล้วจริง พร้อม ts (ไม่มีส่ง [])
+8. 05 actionItems: ระบุ task (แบบเจาะจง), owner, deadline, ts ให้ชัดเจน
 
 === COMPACT TRANSCRIPT ===
 ${compactTranscript}`;
@@ -3526,7 +3559,12 @@ ${compactTranscript}`;
                 throw new Error('ไม่พบข้อความ Transcript สำหรับสรุปใน Stage 2');
             }
 
-            const prompt = buildStage2Prompt(note.template || selectedTemplate, note.glossary || '', compactText);
+            const prompt = buildStage2Prompt(
+                note.template || selectedTemplate,
+                note.glossary || '',
+                compactText,
+                note.durationSeconds || 0
+            );
             const payload = {
                 contents: [{ role: 'user', parts: [{ text: prompt }] }],
                 generationConfig: {
@@ -4009,7 +4047,11 @@ ${compactTranscript}`;
             (data.speakerBreakdown || []).forEach(sp => {
                 const pal = getSpeakerPalette(sp.speaker);
                 const displayName = getSpeakerDisplayName(sp.speaker);
-                const pointsHtml = (sp.points || []).map(p => `<li class="flex items-start gap-2"><span class="text-paper-muted dark:text-graphite-muted">•</span><span>${highlightTextHtml(p)}</span></li>`).join('');
+                const pointsHtml = (sp.points || []).map(p => {
+                    const pt = typeof p === 'string' ? { text: p, timestamp: '', seconds: 0 } : (p || {});
+                    const tsHtml = pt.timestamp ? ` <span class="ml-1">${renderTimestampBadge(pt.timestamp, pt.seconds)}</span>` : '';
+                    return `<li class="flex items-start gap-2"><span class="text-paper-muted dark:text-graphite-muted">•</span><span class="flex-1">${highlightTextHtml(pt.text || '')}${tsHtml}</span></li>`;
+                }).join('');
                 const box = document.createElement('div');
                 box.className = 'p-3.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border space-y-2';
                 box.innerHTML = `
@@ -4255,7 +4297,10 @@ ${compactTranscript}`;
                     contextText += `\n\nบทสนทนาทั้งหมด:\n${transcriptText}`;
                 } else {
                     const kt = (d.keyTakeaways || []).map(k => `- ${k.title}: ${k.insight} [${k.timestamp}]`).join('\n');
-                    const sb = (d.speakerBreakdown || []).map(s => `${getSpeakerDisplayName(s.speaker)}: ${(s.points || []).join('; ')}`).join('\n');
+                    const sb = (d.speakerBreakdown || []).map(s => {
+                        const pts = (s.points || []).map(p => typeof p === 'string' ? p : `${p.text || ''}${p.timestamp ? ` [${p.timestamp}]` : ''}`).join('; ');
+                        return `${getSpeakerDisplayName(s.speaker)}: ${pts}`;
+                    }).join('\n');
                     const dc = (d.decisions || []).map(x => `- ${x.text} [${x.timestamp}]`).join('\n');
                     const ai = (d.actionItems || []).map(a => `- ${a.task} (${a.owner} / ${a.deadline}) [${a.timestamp}]`).join('\n');
                     contextText += `\n\nประเด็นสำคัญ:\n${kt || '-'}\n\nมุมมองผู้พูด:\n${sb || '-'}\n\nมติ:\n${dc || '-'}\n\nAction Items:\n${ai || '-'}`;
@@ -4371,7 +4416,9 @@ ${compactTranscript}`;
             if (d) {
                 d.tldr = rep(d.tldr);
                 (d.keyTakeaways || []).forEach(k => { k.title = rep(k.title); k.insight = rep(k.insight); });
-                (d.speakerBreakdown || []).forEach(sp => { sp.points = (sp.points || []).map(rep); });
+                (d.speakerBreakdown || []).forEach(sp => {
+                    sp.points = (sp.points || []).map(p => typeof p === 'string' ? rep(p) : { ...p, text: rep(p.text) });
+                });
                 (d.decisions || []).forEach(dec => { dec.text = rep(dec.text); });
                 (d.actionItems || []).forEach(a => { a.task = rep(a.task); a.owner = rep(a.owner); a.deadline = rep(a.deadline); });
                 (d.transcript || []).forEach(t => { t.text = rep(t.text); });
@@ -4490,7 +4537,11 @@ ${compactTranscript}`;
                     txt += `🎙️ 03 // SPEAKER BREAKDOWN\n`;
                     d.speakerBreakdown.forEach(s => {
                         txt += `▸ ${getSpeakerDisplayName(s.speaker)}\n`;
-                        (s.points || []).forEach(p => { txt += `  - ${p}\n`; });
+                        (s.points || []).forEach(p => {
+                            const text = typeof p === 'string' ? p : (p?.text || '');
+                            const ts = (typeof p === 'object' && p?.timestamp) ? ` [${p.timestamp}]` : '';
+                            if (text) txt += `  - ${text}${ts}\n`;
+                        });
                     });
                     txt += `\n`;
                 }
@@ -4527,7 +4578,11 @@ ${compactTranscript}`;
                     md += `## 03 // Speaker Breakdown\n`;
                     d.speakerBreakdown.forEach(s => {
                         md += `### ${getSpeakerDisplayName(s.speaker)}\n`;
-                        (s.points || []).forEach(p => { md += `- ${p}\n`; });
+                        (s.points || []).forEach(p => {
+                            const text = typeof p === 'string' ? p : (p?.text || '');
+                            const ts = (typeof p === 'object' && p?.timestamp) ? ` \`[${p.timestamp}]\`` : '';
+                            if (text) md += `- ${text}${ts}\n`;
+                        });
                     });
                     md += `\n`;
                 }
@@ -4566,7 +4621,11 @@ ${compactTranscript}`;
                 f += `3. ประเด็นและข้อเสนอตามผู้เข้าร่วม (Speaker Breakdown)\n`;
                 d.speakerBreakdown.forEach((s, i) => {
                     f += `   3.${i + 1} ${getSpeakerDisplayName(s.speaker)}\n`;
-                    (s.points || []).forEach(p => { f += `       - ${p}\n`; });
+                    (s.points || []).forEach(p => {
+                        const text = typeof p === 'string' ? p : (p?.text || '');
+                        const ts = (typeof p === 'object' && p?.timestamp) ? ` [${p.timestamp}]` : '';
+                        if (text) f += `       - ${text}${ts}\n`;
+                    });
                 });
                 f += `\n`;
             }
@@ -4811,7 +4870,9 @@ ${compactTranscript}`;
                     const d = currentNote.summaryData;
                     d.tldr = replaceInStr(d.tldr);
                     (d.keyTakeaways || []).forEach(k => { k.title = replaceInStr(k.title); k.insight = replaceInStr(k.insight); });
-                    (d.speakerBreakdown || []).forEach(sp => { sp.points = (sp.points || []).map(replaceInStr); });
+                    (d.speakerBreakdown || []).forEach(sp => {
+                        sp.points = (sp.points || []).map(p => typeof p === 'string' ? replaceInStr(p) : { ...p, text: replaceInStr(p.text) });
+                    });
                     (d.decisions || []).forEach(dec => { dec.text = replaceInStr(dec.text); });
                     (d.actionItems || []).forEach(a => {
                         a.task = replaceInStr(a.task);
