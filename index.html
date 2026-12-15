@@ -1373,16 +1373,7 @@
                         return;
                     }
 
-                    if (recordSource === 'teams_only') {
-                        // Direct stream capture (no WebAudio routing needed when there's only 1 source)
-                        if (prebuiltAudioCtx && prebuiltAudioCtx.state !== 'closed') {
-                            prebuiltAudioCtx.close().catch(() => {});
-                        }
-                        prebuiltAudioCtx = null;
-                        audioContext = null;
-                        micStream = null;
-                        audioStream = new MediaStream(displayAudioTracks);
-                    } else {
+                    if (recordSource === 'meeting') {
                         try {
                             micStream = await navigator.mediaDevices.getUserMedia({
                                 audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -1392,33 +1383,35 @@
                             micStream = null;
                             showToast('ไม่สามารถเข้าถึงไมโครโฟน จะบันทึกเฉพาะเสียงจาก MS Teams', 'info');
                         }
-
-                        if (prebuiltAudioCtx.state === 'suspended') {
-                            await prebuiltAudioCtx.resume().catch(() => {});
-                        }
-                        prebuiltAnalyser = prebuiltAudioCtx.createAnalyser();
-                        prebuiltAnalyser.fftSize = 128;
-
-                        const mixedDest = prebuiltAudioCtx.createMediaStreamDestination();
-
-                        const tabSource = prebuiltAudioCtx.createMediaStreamSource(new MediaStream(displayAudioTracks));
-                        tabSource.connect(mixedDest);
-                        tabSource.connect(prebuiltAnalyser);
-
-                        if (micStream && micStream.getAudioTracks().length > 0) {
-                            const micSource = prebuiltAudioCtx.createMediaStreamSource(micStream);
-                            micSource.connect(mixedDest);
-                            micSource.connect(prebuiltAnalyser);
-                        }
-
-                        // Connect analyser -> 0-gain -> destination so Chromium/Dia actively clocks the graph
-                        const silentGain = prebuiltAudioCtx.createGain();
-                        silentGain.gain.value = 0;
-                        prebuiltAnalyser.connect(silentGain);
-                        silentGain.connect(prebuiltAudioCtx.destination);
-
-                        audioStream = mixedDest.stream;
+                    } else {
+                        micStream = null;
                     }
+
+                    if (prebuiltAudioCtx.state === 'suspended') {
+                        await prebuiltAudioCtx.resume().catch(() => {});
+                    }
+                    prebuiltAnalyser = prebuiltAudioCtx.createAnalyser();
+                    prebuiltAnalyser.fftSize = 128;
+
+                    const mixedDest = prebuiltAudioCtx.createMediaStreamDestination();
+
+                    const tabSource = prebuiltAudioCtx.createMediaStreamSource(new MediaStream(displayAudioTracks));
+                    tabSource.connect(mixedDest);
+                    tabSource.connect(prebuiltAnalyser);
+
+                    if (micStream && micStream.getAudioTracks().length > 0) {
+                        const micSource = prebuiltAudioCtx.createMediaStreamSource(micStream);
+                        micSource.connect(mixedDest);
+                        micSource.connect(prebuiltAnalyser);
+                    }
+
+                    // Connect analyser -> 0-gain -> destination so Chromium/Dia actively clocks the graph
+                    const silentGain = prebuiltAudioCtx.createGain();
+                    silentGain.gain.value = 0;
+                    prebuiltAnalyser.connect(silentGain);
+                    silentGain.connect(prebuiltAudioCtx.destination);
+
+                    audioStream = mixedDest.stream;
 
                     // If user clicks "Stop sharing" in browser floating bar, auto-stop & summarize
                     displayAudioTracks[0].addEventListener('ended', () => {
@@ -1439,26 +1432,34 @@
                         mimeType = 'audio/webm';
                     }
                 }
-                mediaRecorder = new MediaRecorder(audioStream, mimeType ? { mimeType } : {});
-                const actualMime = mediaRecorder.mimeType || mimeType || 'audio/mp4';
-
-                audioChunks = [];
-                mediaRecorder.ondataavailable = (e) => {
-                    if (e.data && e.data.size > 0) audioChunks.push(e.data);
-                };
 
                 const activeMode = recordSource;
-                mediaRecorder.onstop = () => {
-                    const blob = new Blob(audioChunks, { type: actualMime });
-                    const ext = actualMime.includes('mp4') ? 'm4a' : actualMime.includes('webm') ? 'webm' : 'm4a';
-                    const timeTag = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
-                    const prefix = (activeMode === 'meeting' || activeMode === 'teams_only') ? 'TEAMS' : 'REC';
-                    const dur = elapsedSeconds;
-                    cleanupRecordingResources();
-                    processAudioFile(blob, actualMime, `${prefix}_${timeTag}.${ext}`, dur);
+                const attachAndStartRecorder = (opts) => {
+                    const mr = new MediaRecorder(audioStream, opts);
+                    const recMime = mr.mimeType || opts?.mimeType || 'audio/webm';
+                    audioChunks = [];
+                    mr.ondataavailable = (e) => {
+                        if (e.data && e.data.size > 0) audioChunks.push(e.data);
+                    };
+                    mr.onstop = () => {
+                        const blob = new Blob(audioChunks, { type: recMime });
+                        const ext = recMime.includes('mp4') ? 'm4a' : recMime.includes('webm') ? 'webm' : 'm4a';
+                        const timeTag = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
+                        const prefix = (activeMode === 'meeting' || activeMode === 'teams_only') ? 'TEAMS' : 'REC';
+                        const dur = elapsedSeconds;
+                        cleanupRecordingResources();
+                        processAudioFile(blob, recMime, `${prefix}_${timeTag}.${ext}`, dur);
+                    };
+                    mr.start(250);
+                    return mr;
                 };
 
-                mediaRecorder.start(250);
+                try {
+                    mediaRecorder = attachAndStartRecorder(mimeType ? { mimeType } : {});
+                } catch (recErr) {
+                    console.warn('MediaRecorder start with preferred mimeType failed, retrying default:', recErr);
+                    mediaRecorder = attachAndStartRecorder({});
+                }
                 isRecording = true;
                 isPaused = false;
                 elapsedSeconds = 0;
