@@ -1,0 +1,2896 @@
+<!DOCTYPE html>
+<html lang="th" class="antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>MONO // VOICE BRIEF</title>
+
+    <!-- iOS PWA Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="MONO BRIEF">
+    <meta name="theme-color" content="#F3F1EA" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: IBM Plex Sans Thai & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"IBM Plex Sans Thai"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    colors: {
+                        paper: {
+                            bg: '#F3F1EA',
+                            card: '#FAF9F5',
+                            border: '#D8D4C8',
+                            ink: '#181816',
+                            muted: '#6E6B64',
+                        },
+                        graphite: {
+                            bg: '#141413',
+                            card: '#1E1E1C',
+                            border: '#2D2D2A',
+                            ink: '#ECE9E0',
+                            muted: '#9A968C',
+                        },
+                        vermilion: {
+                            DEFAULT: '#E8451E',
+                            dark: '#FF542E',
+                        },
+                        sage: '#2F6F4E',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            --sat: env(safe-area-inset-top, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+        }
+
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+            padding-top: var(--sat);
+            padding-bottom: var(--sab);
+        }
+
+        /* Subtle Hardware Dot-Grid Texture */
+        .dot-grid {
+            background-image: radial-gradient(rgba(24, 24, 22, 0.11) 1px, transparent 1px);
+            background-size: 14px 14px;
+        }
+        .dark .dot-grid {
+            background-image: radial-gradient(rgba(236, 233, 224, 0.09) 1px, transparent 1px);
+        }
+
+        /* Tactile LED Pulse */
+        @keyframes rec-led-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.25; }
+        }
+        .led-blink {
+            animation: rec-led-pulse 1.1s steps(2, start) infinite;
+        }
+
+        /* Hardware Mini-Player Scrubber */
+        input[type="range"].hw-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"].hw-slider::-webkit-slider-runnable-track {
+            height: 3px;
+            border-radius: 2px;
+            background: #D8D4C8;
+        }
+        .dark input[type="range"].hw-slider::-webkit-slider-runnable-track {
+            background: #2D2D2A;
+        }
+        input[type="range"].hw-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 16px;
+            border-radius: 2px;
+            background: #E8451E;
+            margin-top: -6.5px;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+        }
+        .dark input[type="range"].hw-slider::-webkit-slider-thumb {
+            background: #FF542E;
+        }
+
+        /* Search highlight mark */
+        mark.search-hit {
+            background: rgba(232, 69, 30, 0.22);
+            color: inherit;
+            border-radius: 3px;
+            padding: 0 2px;
+        }
+        mark.search-hit-active {
+            background: #E8451E;
+            color: #FFFFFF;
+            border-radius: 3px;
+            padding: 0 3px;
+        }
+        .dark mark.search-hit-active {
+            background: #FF542E;
+            color: #141413;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen bg-paper-bg dark:bg-graphite-bg text-paper-ink dark:text-graphite-ink transition-colors duration-200 selection:bg-vermilion/20">
+
+    <!-- Toast Notification Container (No alert()) -->
+    <div id="toastContainer" class="fixed top-3 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-md pointer-events-none flex flex-col gap-2" style="margin-top: var(--sat);"></div>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 1: HARDWARE RECORDER & IMPORT HUB                            -->
+    <!-- ================================================================= -->
+    <div id="viewDeck" class="max-w-lg mx-auto min-h-screen flex flex-col">
+
+        <!-- Crisp Editorial Top Bar -->
+        <header class="sticky top-0 z-30 bg-paper-bg/92 dark:bg-graphite-bg/92 backdrop-blur-md px-4 py-3 flex items-center justify-between border-b border-paper-border dark:border-graphite-border">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-vermilion dark:bg-vermilion-dark inline-block"></span>
+                <span class="font-mono text-sm font-bold tracking-wider uppercase">MONO // VOICE BRIEF</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <button onclick="scrollToHistory()" class="px-2.5 py-1.5 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-xs font-medium flex items-center gap-1.5 active:scale-95 transition" title="ประวัติบันทึก">
+                    <i data-lucide="archive" class="w-3.5 h-3.5 text-paper-muted dark:text-graphite-muted"></i>
+                    <span id="topHistoryCount">0</span>
+                </button>
+                <button onclick="toggleThemeQuick()" class="p-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-paper-ink dark:text-graphite-ink active:scale-95 transition" aria-label="สลับธีม">
+                    <i id="themeToggleIcon" data-lucide="moon" class="w-4 h-4"></i>
+                </button>
+                <button onclick="openSettingsModal()" class="p-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-paper-ink dark:text-graphite-ink active:scale-95 transition" aria-label="ตั้งค่า">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 px-4 pt-4 pb-12 space-y-4">
+
+            <!-- Mode Selector Pills (Default: ประชุมงาน) -->
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between px-0.5">
+                    <span class="font-mono text-[10px] uppercase tracking-widest text-paper-muted dark:text-graphite-muted">MODE // TEMPLATE</span>
+                    <span id="activeModelTag" class="font-mono text-[10px] text-paper-muted dark:text-graphite-muted">gemini-3.5-flash-lite</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border">
+                    <button onclick="selectTemplate('meeting')" data-tpl="meeting" class="tpl-btn py-2 rounded-lg text-xs font-semibold transition-all bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg">
+                        ประชุมงาน
+                    </button>
+                    <button onclick="selectTemplate('lecture')" data-tpl="lecture" class="tpl-btn py-2 rounded-lg text-xs font-medium transition-all text-paper-muted dark:text-graphite-muted hover:text-paper-ink dark:hover:text-graphite-ink">
+                        เลกเชอร์
+                    </button>
+                    <button onclick="selectTemplate('interview')" data-tpl="interview" class="tpl-btn py-2 rounded-lg text-xs font-medium transition-all text-paper-muted dark:text-graphite-muted hover:text-paper-ink dark:hover:text-graphite-ink">
+                        สัมภาษณ์
+                    </button>
+                    <button onclick="selectTemplate('general')" data-tpl="general" class="tpl-btn py-2 rounded-lg text-xs font-medium transition-all text-paper-muted dark:text-graphite-muted hover:text-paper-ink dark:hover:text-graphite-ink">
+                        คุยทั่วไป
+                    </button>
+                </div>
+            </div>
+
+            <!-- Collapsible Context & Glossary Input -->
+            <div class="bg-paper-card dark:bg-graphite-card rounded-xl border border-paper-border dark:border-graphite-border overflow-hidden">
+                <button type="button" onclick="toggleGlossaryPanel()" class="w-full px-3.5 py-2.5 flex items-center justify-between text-left active:bg-paper-bg/50 dark:active:bg-graphite-bg/50 transition">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="book-open-text" class="w-3.5 h-3.5 text-paper-muted dark:text-graphite-muted"></i>
+                        <span class="text-xs font-semibold">บริบท / ศัพท์เฉพาะ (Context &amp; Glossary)</span>
+                        <span id="glossaryActiveBadge" class="hidden px-1.5 py-0.5 rounded bg-vermilion/15 text-vermilion dark:text-vermilion-dark font-mono text-[9px] font-bold">SET</span>
+                    </div>
+                    <i id="glossaryChevron" data-lucide="chevron-down" class="w-4 h-4 text-paper-muted dark:text-graphite-muted transition-transform"></i>
+                </button>
+                <div id="glossaryPanel" class="hidden px-3.5 pb-3.5 pt-1 border-t border-paper-border/60 dark:border-graphite-border/60 space-y-1.5">
+                    <textarea
+                        id="glossaryInput"
+                        rows="2"
+                        oninput="updateGlossaryBadge()"
+                        placeholder="เช่น รายชื่อผู้เข้าประชุม: โอ๊ต, มุก, นัท / ศัพท์เฉพาะ: K8s, Kafka, Sprint 4 (ช่วยลดการสะกดชื่อคนและคำเทคนิคเพี้ยน)"
+                        class="w-full px-3 py-2 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs leading-relaxed focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink resize-none"
+                    ></textarea>
+                    <div class="flex justify-between items-center text-[10px] text-paper-muted dark:text-graphite-muted">
+                        <span>ระบบจะส่งคำใบ้นี้ให้ AI ก่อนถอดเสียงและสรุป</span>
+                        <button type="button" onclick="clearGlossary()" class="font-mono hover:text-vermilion transition">CLEAR</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hardware Recorder Deck Card -->
+            <section class="bg-paper-card dark:bg-graphite-card rounded-2xl border border-paper-border dark:border-graphite-border overflow-hidden">
+                <!-- Deck Status Strip -->
+                <div class="px-4 py-2.5 border-b border-paper-border dark:border-graphite-border flex items-center justify-between text-[11px] font-mono">
+                    <div class="flex items-center gap-2">
+                        <span id="recLedDot" class="w-2 h-2 rounded-full bg-paper-muted/40 dark:bg-graphite-muted/40"></span>
+                        <span id="recLedLabel" class="uppercase tracking-wider text-paper-muted dark:text-graphite-muted">STANDBY</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="wakeLockLed" class="hidden inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-sage/15 text-sage font-semibold text-[10px]">
+                            <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+                            WAKE LOCK ACTIVE
+                        </span>
+                        <span class="text-paper-muted dark:text-graphite-muted">MAX 4H / 2GB</span>
+                    </div>
+                </div>
+
+                <!-- Precision Meter & Monospace Timer -->
+                <div class="dot-grid px-5 py-6 space-y-5">
+                    <div class="text-center">
+                        <div id="timerDisplay" class="font-mono text-5xl sm:text-6xl font-semibold tracking-tight tabular-nums leading-none">00:00:00</div>
+                        <p id="deckSubHint" class="mt-2 text-xs text-paper-muted dark:text-graphite-muted">แตะปุ่มสีส้มเพื่อเริ่มบันทึก หรือนำเข้าไฟล์เสียงจาก Voice Memos</p>
+                    </div>
+
+                    <!-- Live Canvas VU / Waveform Bar Meter -->
+                    <div class="w-full h-16 rounded-xl bg-paper-bg/90 dark:bg-graphite-bg/90 border border-paper-border dark:border-graphite-border overflow-hidden px-2 py-1.5">
+                        <canvas id="vuCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+
+                <!-- Tactile Thumb-Zone Controls -->
+                <div class="px-5 py-4 border-t border-paper-border dark:border-graphite-border bg-paper-card dark:bg-graphite-card flex items-center justify-between gap-3">
+                    <!-- Left: Import File (Idle) OR Pause/Resume (Recording) -->
+                    <div class="flex-1 flex justify-start">
+                        <label id="btnImportDeck" for="audioFileInput" class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-paper-ink dark:hover:border-graphite-ink text-xs font-semibold active:scale-95 transition">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>นำเข้าไฟล์</span>
+                        </label>
+                        <input type="file" id="audioFileInput" accept="audio/*,.m4a,.mp3,.wav,.ogg,.flac,.webm,.aac" class="hidden" onchange="handleFileImport(event)">
+
+                        <button id="btnPauseRec" onclick="togglePauseRecording()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold active:scale-95 transition">
+                            <i id="pauseRecIcon" data-lucide="pause" class="w-4 h-4"></i>
+                            <span id="pauseRecText">พักไว้</span>
+                        </button>
+                    </div>
+
+                    <!-- Center: Physical Signal Vermilion Record / Stop Button -->
+                    <div class="shrink-0">
+                        <button id="btnRecordMain" onclick="handleMainRecordClick()" class="w-16 h-16 rounded-full bg-vermilion dark:bg-vermilion-dark hover:brightness-105 text-white flex items-center justify-center shadow-[inset_0_-2px_0_rgba(0,0,0,0.2),0_4px_12px_rgba(232,69,30,0.3)] active:scale-95 transition-all" aria-label="บันทึกเสียง">
+                            <span id="recordBtnShape" class="w-5 h-5 rounded-full bg-white transition-all duration-150"></span>
+                        </button>
+                    </div>
+
+                    <!-- Right: Format Spec (Idle) OR Cancel (Recording) -->
+                    <div class="flex-1 flex justify-end">
+                        <button id="btnCancelRec" onclick="cancelRecording()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold text-vermilion dark:text-vermilion-dark active:scale-95 transition">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                            <span>ยกเลิก</span>
+                        </button>
+                        <div id="idleSpecRight" class="text-right font-mono text-[10px] text-paper-muted dark:text-graphite-muted leading-tight">
+                            <div>AAC / M4A</div>
+                            <div>OPFS + IDB</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Searchable Archive / History Section -->
+            <section id="historySection" class="space-y-3 pt-1">
+                <div class="flex items-center justify-between px-0.5">
+                    <h2 class="font-mono text-xs font-semibold uppercase tracking-wider text-paper-muted dark:text-graphite-muted">
+                        ARCHIVE // <span id="archiveCountLabel">0</span> ITEMS
+                    </h2>
+                </div>
+
+                <!-- Search Input -->
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-paper-muted dark:text-graphite-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input
+                        type="text"
+                        id="historySearchInput"
+                        oninput="handleHistorySearch(this.value)"
+                        placeholder="ค้นหาชื่อเรื่อง, สรุปใจความ หรือบทสนทนา..."
+                        class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-sm focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink transition"
+                    >
+                    <button id="btnClearSearch" onclick="clearHistorySearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-paper-muted hover:text-paper-ink dark:hover:text-graphite-ink">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- History List Container -->
+                <div id="historyList" class="space-y-2.5"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 2: 3-STEP PROCESSING OVERLAY                                 -->
+    <!-- ================================================================= -->
+    <div id="viewProcessing" class="fixed inset-0 z-50 hidden bg-paper-bg/95 dark:bg-graphite-bg/95 backdrop-blur-md flex items-center justify-center p-5">
+        <div class="w-full max-w-sm bg-paper-card dark:bg-graphite-card rounded-2xl border border-paper-border dark:border-graphite-border p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-paper-border dark:border-graphite-border pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-vermilion dark:bg-vermilion-dark led-blink"></span>
+                    <span class="font-mono text-xs font-bold uppercase tracking-wider">PROCESSING AUDIO</span>
+                </div>
+                <span id="procModelBadge" class="font-mono text-[10px] text-paper-muted dark:text-graphite-muted"></span>
+            </div>
+
+            <p id="processingFileName" class="font-mono text-xs text-paper-muted dark:text-graphite-muted truncate"></p>
+
+            <!-- 3-Step List -->
+            <div class="space-y-4">
+                <div id="step1Row" class="space-y-1.5">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-mono font-semibold"><span id="step1Mark" class="text-vermilion dark:text-vermilion-dark">01</span> // อัปโหลดไฟล์เสียง</span>
+                        <span id="uploadPercentText" class="font-mono font-bold">0%</span>
+                    </div>
+                    <p id="uploadChunkDetail" class="text-[11px] font-mono text-paper-muted dark:text-graphite-muted">กำลังเตรียมข้อมูล...</p>
+                    <div class="w-full h-1.5 bg-paper-bg dark:bg-graphite-bg rounded-full overflow-hidden border border-paper-border dark:border-graphite-border">
+                        <div id="uploadProgressBar" class="h-full bg-vermilion dark:bg-vermilion-dark transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div id="step2Row" class="opacity-35 transition-opacity">
+                    <div class="text-xs font-mono font-semibold"><span id="step2Mark">02</span> // วิเคราะห์เสียง &amp; แยกผู้พูด</div>
+                    <p class="text-[11px] text-paper-muted dark:text-graphite-muted mt-0.5">ถอดเสียงพร้อมระบุเวลา (Speaker Diarization)</p>
+                </div>
+
+                <div id="step3Row" class="opacity-35 transition-opacity">
+                    <div class="text-xs font-mono font-semibold"><span id="step3Mark">03</span> // จัดโครงสร้างสรุป 5 หัวข้อ</div>
+                    <p class="text-[11px] text-paper-muted dark:text-graphite-muted mt-0.5">แนบหลักฐานเวลา [MM:SS] ทุกประเด็น</p>
+                </div>
+            </div>
+
+            <p class="font-mono text-[10px] text-center text-paper-muted dark:text-graphite-muted pt-2 border-t border-paper-border dark:border-graphite-border">
+                กรุณาเปิดหน้านี้ค้างไว้จนกว่าจะเสร็จสิ้น
+            </p>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 3: SMART NOTE WORKSPACE (3 TABS + POWER TOOLS)               -->
+    <!-- ================================================================= -->
+    <div id="viewWorkspace" class="hidden max-w-lg mx-auto min-h-screen flex flex-col">
+
+        <!-- Workspace Sticky Header -->
+        <header class="sticky top-0 z-30 bg-paper-bg/95 dark:bg-graphite-bg/95 backdrop-blur-md px-4 py-3 border-b border-paper-border dark:border-graphite-border space-y-2.5">
+            <!-- Top Row: Back & Power Toolbar -->
+            <div class="flex items-center justify-between gap-1.5">
+                <button onclick="closeWorkspace()" class="px-2 py-1.5 -ml-1 rounded-lg hover:bg-paper-card dark:hover:bg-graphite-card text-xs font-mono font-semibold flex items-center gap-1 active:scale-95 transition">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>BACK</span>
+                </button>
+                <div class="flex items-center gap-1">
+                    <!-- Search Toggle -->
+                    <button id="btnToggleInNoteSearch" onclick="toggleInNoteSearch()" class="p-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-paper-ink dark:text-graphite-ink active:scale-95 transition" title="ค้นหาในบันทึก">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <!-- Find & Replace -->
+                    <button onclick="openFindReplaceModal()" class="p-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-paper-ink dark:text-graphite-ink active:scale-95 transition" title="แก้คำผิดทั้งหน้า">
+                        <i data-lucide="replace" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <!-- Re-summarize -->
+                    <button onclick="openResummarizeModal()" class="p-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-paper-ink dark:text-graphite-ink active:scale-95 transition" title="สรุปใหม่ด้วยโหมดอื่น">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <!-- Export Templates -->
+                    <button onclick="openExportModal()" class="px-2.5 py-1.5 rounded-lg bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg text-xs font-semibold flex items-center gap-1 active:scale-95 transition" title="ส่งต่อ / คัดลอก">
+                        <i data-lucide="share" class="w-3.5 h-3.5"></i>
+                        <span>ส่งต่อ</span>
+                    </button>
+                    <!-- Delete -->
+                    <button onclick="requestDeleteCurrentNote()" class="p-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-paper-muted hover:text-vermilion dark:hover:text-vermilion-dark active:scale-95 transition" aria-label="ลบบันทึกนี้">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Collapsible In-Note Instant Keyword Search Bar -->
+            <div id="inNoteSearchBar" class="hidden flex items-center gap-1.5 bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border rounded-xl px-2.5 py-1.5">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-paper-muted dark:text-graphite-muted shrink-0"></i>
+                <input
+                    type="text"
+                    id="inNoteSearchInput"
+                    oninput="runInNoteSearch(this.value)"
+                    placeholder="ค้นหาคำในสรุปและบทสนทนา..."
+                    class="flex-1 bg-transparent text-xs focus:outline-none min-w-0"
+                >
+                <span id="inNoteMatchCount" class="font-mono text-[10px] text-paper-muted dark:text-graphite-muted shrink-0 px-1">0 / 0</span>
+                <button onclick="navigateSearchMatch(-1)" class="p-1 rounded hover:bg-paper-bg dark:hover:bg-graphite-bg text-paper-ink dark:text-graphite-ink" title="ก่อนหน้า">
+                    <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="navigateSearchMatch(1)" class="p-1 rounded hover:bg-paper-bg dark:hover:bg-graphite-bg text-paper-ink dark:text-graphite-ink" title="ถัดไป">
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="toggleInNoteSearch(false)" class="p-1 rounded hover:bg-paper-bg dark:hover:bg-graphite-bg text-paper-muted">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <!-- Editable Title & Metadata -->
+            <div>
+                <button onclick="openEditTitleModal()" class="w-full text-left flex items-start justify-between gap-2 group">
+                    <h1 id="wsTitle" class="text-base sm:text-lg font-bold leading-snug group-hover:text-vermilion dark:group-hover:text-vermilion-dark transition">หัวข้อการประชุม</h1>
+                    <i data-lucide="pencil" class="w-3.5 h-3.5 text-paper-muted dark:text-graphite-muted shrink-0 mt-1"></i>
+                </button>
+                <div class="flex flex-wrap items-center gap-2 mt-1 font-mono text-[10px] text-paper-muted dark:text-graphite-muted">
+                    <span id="wsTemplateBadge" class="px-1.5 py-0.5 rounded bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-paper-ink dark:text-graphite-ink font-semibold">ประชุมงาน</span>
+                    <span id="wsDate"></span>
+                    <span>/</span>
+                    <span id="wsDuration"></span>
+                </div>
+            </div>
+
+            <!-- 3 Segmented Tabs: สรุปใจความ | ถอดเสียงทั้งหมด | ถาม AI -->
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border">
+                <button id="tabBtnBrief" onclick="switchWorkspaceTab('brief')" class="py-2 rounded-lg text-xs font-semibold bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg transition-all">
+                    สรุปใจความ
+                </button>
+                <button id="tabBtnScript" onclick="switchWorkspaceTab('script')" class="py-2 rounded-lg text-xs font-medium text-paper-muted dark:text-graphite-muted transition-all">
+                    ถอดเสียงทั้งหมด
+                </button>
+                <button id="tabBtnAsk" onclick="switchWorkspaceTab('ask')" class="py-2 rounded-lg text-xs font-medium text-paper-muted dark:text-graphite-muted transition-all flex items-center justify-center gap-1">
+                    <i data-lucide="sparkles" class="w-3 h-3"></i>
+                    <span>ถาม AI</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Workspace Body -->
+        <main class="flex-1 px-4 pt-4 pb-44 space-y-4">
+
+            <!-- ========================================================= -->
+            <!-- TAB 1: 5-SECTION EVIDENCE-LINKED BRIEF                    -->
+            <!-- ========================================================= -->
+            <div id="wsBriefView" class="space-y-4">
+
+                <!-- 01 // TL;DR -->
+                <article class="bg-paper-card dark:bg-graphite-card rounded-2xl p-5 border border-paper-border dark:border-graphite-border space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-paper-border dark:border-graphite-border pb-2">
+                        <span class="font-mono text-xs font-bold tracking-wider text-vermilion dark:text-vermilion-dark">01 // TL;DR</span>
+                        <span class="font-mono text-[10px] text-paper-muted dark:text-graphite-muted">SUMMARY</span>
+                    </div>
+                    <p id="wsTldr" class="text-sm leading-relaxed font-medium"></p>
+                </article>
+
+                <!-- 02 // KEY TAKEAWAYS -->
+                <article class="bg-paper-card dark:bg-graphite-card rounded-2xl p-5 border border-paper-border dark:border-graphite-border space-y-3">
+                    <div class="flex items-center justify-between border-b border-paper-border dark:border-graphite-border pb-2">
+                        <span class="font-mono text-xs font-bold tracking-wider">02 // KEY TAKEAWAYS</span>
+                        <span class="font-mono text-[10px] text-paper-muted dark:text-graphite-muted">แตะเวลาเพื่อฟังเสียง</span>
+                    </div>
+                    <ul id="wsKeyTakeaways" class="space-y-3 text-sm"></ul>
+                </article>
+
+                <!-- 03 // SPEAKER BREAKDOWN -->
+                <article class="bg-paper-card dark:bg-graphite-card rounded-2xl p-5 border border-paper-border dark:border-graphite-border space-y-3">
+                    <div class="flex items-center justify-between border-b border-paper-border dark:border-graphite-border pb-2">
+                        <span class="font-mono text-xs font-bold tracking-wider">03 // SPEAKER BREAKDOWN</span>
+                        <span class="text-[11px] text-paper-muted dark:text-graphite-muted">แตะชื่อเพื่อเปลี่ยน</span>
+                    </div>
+                    <div id="wsSpeakerBreakdown" class="space-y-3"></div>
+                </article>
+
+                <!-- 04 // DECISIONS MADE (Auto-hidden if empty) -->
+                <article id="wsDecisionsCard" class="hidden bg-paper-card dark:bg-graphite-card rounded-2xl p-5 border-2 border-paper-ink dark:border-graphite-ink space-y-3">
+                    <div class="flex items-center justify-between border-b border-paper-border dark:border-graphite-border pb-2">
+                        <span class="font-mono text-xs font-bold tracking-wider text-sage">04 // DECISIONS MADE</span>
+                        <span class="font-mono text-[10px] text-paper-muted dark:text-graphite-muted">มติที่ตกลงแล้ว</span>
+                    </div>
+                    <ul id="wsDecisionsList" class="space-y-2.5 text-sm"></ul>
+                </article>
+
+                <!-- 05 // ACTION ITEMS -->
+                <article class="bg-paper-card dark:bg-graphite-card rounded-2xl p-5 border border-paper-border dark:border-graphite-border space-y-3">
+                    <div class="flex items-center justify-between border-b border-paper-border dark:border-graphite-border pb-2">
+                        <span class="font-mono text-xs font-bold tracking-wider">05 // ACTION ITEMS</span>
+                        <span class="font-mono text-[10px] text-paper-muted dark:text-graphite-muted">สิ่งที่ต้องทำต่อ</span>
+                    </div>
+                    <div id="wsActionItems" class="space-y-2"></div>
+                </article>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- TAB 2: DIARIZED TRANSCRIPT                                -->
+            <!-- ========================================================= -->
+            <div id="wsScriptView" class="hidden space-y-2.5">
+                <div class="flex items-center justify-between px-1 font-mono text-[11px] text-paper-muted dark:text-graphite-muted">
+                    <span>แตะข้อความเพื่อกระโดดไปฟังเสียง</span>
+                    <span id="wsScriptCount">0 LINES</span>
+                </div>
+                <div id="wsTranscriptList" class="space-y-2"></div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- TAB 3: ASK THIS NOTE (AI Q&A)                             -->
+            <!-- ========================================================= -->
+            <div id="wsAskView" class="hidden space-y-4">
+                <div class="bg-paper-card dark:bg-graphite-card rounded-2xl p-4 border border-paper-border dark:border-graphite-border space-y-3">
+                    <div class="flex items-center justify-between border-b border-paper-border dark:border-graphite-border pb-2">
+                        <span class="font-mono text-xs font-bold tracking-wider">ASK THIS NOTE // Q&amp;A</span>
+                        <span class="font-mono text-[10px] text-paper-muted dark:text-graphite-muted">TEXT-ONLY FAST MODE</span>
+                    </div>
+
+                    <!-- Quick-Ask Suggestion Chips -->
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="askQuickQuestion('สรุปตัวเลขและงบประมาณที่พูดถึงในบันทึกนี้')" class="px-2.5 py-1.5 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs hover:border-vermilion dark:hover:border-vermilion-dark active:scale-95 transition">
+                            สรุปตัวเลขและงบประมาณ
+                        </button>
+                        <button type="button" onclick="askQuickQuestion('มีประเด็นไหนที่ยังคุยไม่จบหรือต้องตามต่อ?')" class="px-2.5 py-1.5 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs hover:border-vermilion dark:hover:border-vermilion-dark active:scale-95 transition">
+                            มีประเด็นไหนยังไม่จบ?
+                        </button>
+                        <button type="button" onclick="askQuickQuestion('สรุปงานด่วนที่ต้องทำต่อพร้อมผู้รับผิดชอบ')" class="px-2.5 py-1.5 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs hover:border-vermilion dark:hover:border-vermilion-dark active:scale-95 transition">
+                            งานด่วนที่ต้องทำต่อ
+                        </button>
+                    </div>
+
+                    <!-- Question Input -->
+                    <form onsubmit="submitAskQuestion(event)" class="flex items-center gap-2">
+                        <input
+                            type="text"
+                            id="askInput"
+                            placeholder="ถามอะไรก็ได้จากบันทึกนี้ เช่น ตกลงเรื่องวันส่งงานไว้ยังไง?"
+                            class="flex-1 px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink"
+                        >
+                        <button id="btnAskSend" type="submit" class="px-4 py-2.5 rounded-xl bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg text-xs font-semibold shrink-0 active:scale-95 transition">
+                            ถาม
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Q&A Thread -->
+                <div id="askChatList" class="space-y-3"></div>
+            </div>
+        </main>
+
+        <!-- Sticky Hardware Mini-Player -->
+        <footer id="stickyPlayer" class="fixed bottom-0 left-0 right-0 z-40 max-w-lg mx-auto bg-paper-card/95 dark:bg-graphite-card/95 backdrop-blur-md border-t border-paper-border dark:border-graphite-border px-4 pt-3" style="padding-bottom: calc(1rem + var(--sab));">
+            <audio id="wsAudioEl" playsinline class="hidden"></audio>
+
+            <!-- Scrubber Row -->
+            <div class="flex items-center gap-2.5 mb-2.5">
+                <span id="playerCurTime" class="font-mono text-[11px] text-paper-muted dark:text-graphite-muted w-11 text-right tabular-nums">00:00</span>
+                <input type="range" id="playerSeekBar" class="hw-slider flex-1" min="0" max="100" value="0" step="0.1" oninput="seekAudio(this.value)">
+                <span id="playerTotTime" class="font-mono text-[11px] text-paper-muted dark:text-graphite-muted w-11 tabular-nums">00:00</span>
+            </div>
+
+            <!-- Controls Row -->
+            <div class="flex items-center justify-between">
+                <button id="btnSpeedCycle" onclick="cyclePlaybackSpeed()" class="px-2.5 py-1.5 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-xs font-semibold min-w-[52px] active:scale-95 transition">
+                    1x
+                </button>
+
+                <div class="flex items-center gap-4">
+                    <button onclick="skipAudio(-10)" class="p-2 text-paper-muted dark:text-graphite-muted hover:text-paper-ink dark:hover:text-graphite-ink active:scale-90 transition" aria-label="ย้อนกลับ 10 วินาที">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                    <button id="btnPlayPause" onclick="toggleAudioPlay()" class="w-11 h-11 rounded-full bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg flex items-center justify-center active:scale-95 transition" aria-label="เล่นหรือหยุด">
+                        <i id="playPauseIcon" data-lucide="play" class="w-4 h-4 ml-0.5"></i>
+                    </button>
+                    <button onclick="skipAudio(10)" class="p-2 text-paper-muted dark:text-graphite-muted hover:text-paper-ink dark:hover:text-graphite-ink active:scale-90 transition" aria-label="ข้ามไปข้างหน้า 10 วินาที">
+                        <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <button onclick="downloadCurrentAudio()" class="px-2.5 py-1.5 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-medium flex items-center gap-1.5 active:scale-95 transition" title="ดาวน์โหลดไฟล์เสียง">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>โหลด</span>
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- MODALS                                                            -->
+    <!-- ================================================================= -->
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 z-[60] hidden bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-paper-card dark:bg-graphite-card rounded-2xl border border-paper-border dark:border-graphite-border w-full max-w-md p-5 space-y-5 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-paper-border dark:border-graphite-border pb-3">
+                <h3 class="font-mono text-sm font-bold uppercase tracking-wider">SETTINGS // CONFIG</h3>
+                <button onclick="closeSettingsModal()" class="p-1 text-paper-muted hover:text-paper-ink dark:hover:text-graphite-ink">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Theme Selector -->
+            <div class="space-y-2">
+                <label class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">THEME // APPEARANCE</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="setTheme('light')" data-theme-btn="light" class="theme-btn py-2.5 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border">Warm Studio Paper</button>
+                    <button onclick="setTheme('dark')" data-theme-btn="dark" class="theme-btn py-2.5 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border">Matte Graphite</button>
+                </div>
+            </div>
+
+            <!-- Model ID Setting -->
+            <div class="space-y-2">
+                <label for="modelIdInput" class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">GEMINI MODEL ID</label>
+                <input type="text" id="modelIdInput" placeholder="gemini-3.5-flash-lite" class="w-full px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-xs focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="pickModelChip('gemini-3.5-flash-lite')" class="px-2.5 py-1 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-3.5-flash-lite</button>
+                    <button type="button" onclick="pickModelChip('gemini-3-flash-preview')" class="px-2.5 py-1 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-3-flash-preview</button>
+                    <button type="button" onclick="pickModelChip('gemini-2.5-pro')" class="px-2.5 py-1 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-2.5-pro</button>
+                </div>
+            </div>
+
+            <!-- BYOK Gemini API Key -->
+            <div class="space-y-2">
+                <label for="apiKeyInput" class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">GEMINI API KEY (BYOK)</label>
+                <input type="password" id="apiKeyInput" placeholder="AIzaSy... (เว้นว่างเพื่อใช้ค่าเริ่มต้นของระบบ)" class="w-full px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-xs focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
+                <p class="text-[11px] text-paper-muted dark:text-graphite-muted leading-relaxed">
+                    API Key จะถูกเก็บไว้เฉพาะในเบราว์เซอร์เครื่องนี้ (<code class="font-mono">localStorage</code>) หากใช้ Paid Tier จาก Google AI Studio ข้อมูลเสียงจะไม่ถูกนำไปเทรนโมเดล
+                </p>
+            </div>
+
+            <button onclick="saveSettings()" class="w-full py-3 rounded-xl bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg text-sm font-semibold active:scale-95 transition">
+                บันทึกการตั้งค่า
+            </button>
+
+            <div class="pt-3 border-t border-paper-border dark:border-graphite-border">
+                <button onclick="requestClearAllData()" class="w-full py-2.5 rounded-xl border border-vermilion/40 text-vermilion dark:text-vermilion-dark text-xs font-semibold hover:bg-vermilion/10 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>ล้างประวัติและไฟล์เสียงทั้งหมดในเครื่อง</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Find & Replace Modal -->
+    <div id="findReplaceModal" class="fixed inset-0 z-[70] hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-paper-card dark:bg-graphite-card rounded-2xl border border-paper-border dark:border-graphite-border w-full max-w-sm p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-paper-border dark:border-graphite-border pb-2.5">
+                <h3 class="font-mono text-sm font-bold uppercase tracking-wider">FIND &amp; REPLACE</h3>
+                <button onclick="closeFindReplaceModal()" class="p-1 text-paper-muted hover:text-paper-ink dark:hover:text-graphite-ink">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-xs text-paper-muted dark:text-graphite-muted">แทนที่คำที่ AI สะกดผิด (เช่น ชื่อคน, ชื่อโปรเจกต์) ทั้งในหัวข้อ สรุป 5 ส่วน และบทสนทนาทั้งหมดในครั้งเดียว</p>
+            <div class="space-y-2.5">
+                <input type="text" id="findWordInput" placeholder="คำที่ต้องการค้นหา (เช่น กาฟก้า)" class="w-full px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-sm focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
+                <input type="text" id="replaceWordInput" placeholder="แทนที่ด้วย (เช่น Kafka)" class="w-full px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-sm focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
+            </div>
+            <div class="flex gap-2">
+                <button onclick="closeFindReplaceModal()" class="flex-1 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold">ยกเลิก</button>
+                <button onclick="confirmFindReplace()" class="flex-1 py-2.5 rounded-xl bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg text-xs font-semibold">แทนที่ทั้งหมด</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Re-summarize Modal -->
+    <div id="resummarizeModal" class="fixed inset-0 z-[70] hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-paper-card dark:bg-graphite-card rounded-2xl border border-paper-border dark:border-graphite-border w-full max-w-sm p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-paper-border dark:border-graphite-border pb-2.5">
+                <h3 class="font-mono text-sm font-bold uppercase tracking-wider">RE-SUMMARIZE</h3>
+                <button onclick="closeResummarizeModal()" class="p-1 text-paper-muted hover:text-paper-ink dark:hover:text-graphite-ink">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-xs text-paper-muted dark:text-graphite-muted">สรุปใหม่จากบทสนทนาเดิม (Text) ด้วยโหมดอื่นทันที ไม่ต้องอัปโหลดไฟล์เสียงซ้ำ</p>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="runResummarize('meeting')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">ประชุมงาน</button>
+                <button onclick="runResummarize('lecture')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">เลกเชอร์ / อบรม</button>
+                <button onclick="runResummarize('interview')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">สัมภาษณ์</button>
+                <button onclick="runResummarize('general')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">คุยทั่วไป</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Templates Modal -->
+    <div id="exportModal" class="fixed inset-0 z-[70] hidden bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-paper-card dark:bg-graphite-card rounded-2xl border border-paper-border dark:border-graphite-border w-full max-w-md p-5 space-y-4 max-h-[88vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-paper-border dark:border-graphite-border pb-2.5 shrink-0">
+                <h3 class="font-mono text-sm font-bold uppercase tracking-wider">EXPORT // SHARE</h3>
+                <button onclick="closeExportModal()" class="p-1 text-paper-muted hover:text-paper-ink dark:hover:text-graphite-ink">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- 3 Format Tabs -->
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border shrink-0">
+                <button onclick="selectExportFormat('line')" data-exp="line" class="exp-tab-btn py-1.5 rounded-lg text-[11px] font-semibold bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg">สรุปส่ง LINE</button>
+                <button onclick="selectExportFormat('markdown')" data-exp="markdown" class="exp-tab-btn py-1.5 rounded-lg text-[11px] font-medium text-paper-muted dark:text-graphite-muted">Markdown / Notion</button>
+                <button onclick="selectExportFormat('formal')" data-exp="formal" class="exp-tab-btn py-1.5 rounded-lg text-[11px] font-medium text-paper-muted dark:text-graphite-muted">รายงานทางการ</button>
+            </div>
+
+            <!-- Preview Box -->
+            <textarea id="exportPreviewText" readonly rows="10" class="w-full flex-1 px-3.5 py-3 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-[11px] leading-relaxed focus:outline-none resize-none"></textarea>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-2 shrink-0">
+                <button onclick="copyExportPreview()" class="flex-1 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    <span>คัดลอก</span>
+                </button>
+                <button onclick="shareExportPreview()" class="flex-1 py-2.5 rounded-xl bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                    <i data-lucide="share" class="w-3.5 h-3.5"></i>
+                    <span>แชร์ทันที</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rename Speaker Modal -->
+    <div id="renameSpeakerModal" class="fixed inset-0 z-[70] hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-paper-card dark:bg-graphite-card rounded-2xl border border-paper-border dark:border-graphite-border w-full max-w-sm p-5 space-y-4">
+            <h3 class="font-mono text-sm font-bold uppercase tracking-wider">RENAME SPEAKER</h3>
+            <p class="text-xs text-paper-muted dark:text-graphite-muted">ชื่อใหม่จะอัปเดตทั้งในหน้าสรุปและหน้าถอดเสียงทันที</p>
+            <input type="text" id="renameSpeakerInput" placeholder="เช่น คุณโอ๊ต, หัวหน้าทีม..." class="w-full px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-sm focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
+            <div class="flex gap-2">
+                <button onclick="closeRenameSpeakerModal()" class="flex-1 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold">ยกเลิก</button>
+                <button onclick="confirmRenameSpeaker()" class="flex-1 py-2.5 rounded-xl bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg text-xs font-semibold">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Title Modal -->
+    <div id="editTitleModal" class="fixed inset-0 z-[70] hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-paper-card dark:bg-graphite-card rounded-2xl border border-paper-border dark:border-graphite-border w-full max-w-sm p-5 space-y-4">
+            <h3 class="font-mono text-sm font-bold uppercase tracking-wider">EDIT TITLE</h3>
+            <input type="text" id="editTitleInput" placeholder="ระบุชื่อหัวข้อ..." class="w-full px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-sm focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
+            <div class="flex gap-2">
+                <button onclick="closeEditTitleModal()" class="flex-1 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold">ยกเลิก</button>
+                <button onclick="confirmEditTitle()" class="flex-1 py-2.5 rounded-xl bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg text-xs font-semibold">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal (No confirm()) -->
+    <div id="confirmModal" class="fixed inset-0 z-[80] hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-paper-card dark:bg-graphite-card rounded-2xl border border-paper-border dark:border-graphite-border w-full max-w-sm p-5 space-y-4">
+            <h3 id="confirmModalTitle" class="font-mono text-sm font-bold uppercase tracking-wider">CONFIRM</h3>
+            <p id="confirmModalMessage" class="text-xs text-paper-muted dark:text-graphite-muted leading-relaxed"></p>
+            <div class="flex gap-2">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold">ยกเลิก</button>
+                <button id="confirmModalActionBtn" class="flex-1 py-2.5 rounded-xl bg-vermilion dark:bg-vermilion-dark text-white text-xs font-semibold">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. CONSTANTS, TEMPLATES & GLOBAL STATE
+        // =====================================================================
+        const DB_NAME = 'MonoVoiceBriefDB_v2';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'notes';
+        const LS_API_KEY = 'mono_brief_api_key';
+        const LS_MODEL_ID = 'mono_brief_model_id';
+        const LS_THEME = 'mono_brief_theme';
+        const LS_FALLBACK_NOTES = 'mono_brief_notes_fallback_v2';
+        const DEFAULT_MODEL_ID = 'gemini-3.5-flash-lite';
+        const INLINE_THRESHOLD_BYTES = 15 * 1024 * 1024; // 15 MB
+        const CHUNK_SIZE_BYTES = 8 * 1024 * 1024;        // 8 MB chunks
+        const MAX_IDB_AUDIO_BYTES = 30 * 1024 * 1024;    // 30 MB ArrayBuffer limit in IDB
+
+        const TEMPLATES = {
+            meeting: {
+                label: 'ประชุมงาน',
+                instruction: 'บริบทคือการประชุมงาน (Business Meeting) เน้นสรุปมติที่ประชุม ข้อตกลง ปัญหา/ทางออก และ Action Items พร้อมผู้รับผิดชอบและกำหนดส่งให้ชัดเจนที่สุด'
+            },
+            lecture: {
+                label: 'เลกเชอร์ / อบรม',
+                instruction: 'บริบทคือการบรรยาย/อบรม (Lecture/Training) เน้นสรุปแก่นความรู้ ทฤษฎี ตัวอย่างสำคัญ และสิ่งที่ควรนำไปทบทวนหรือปฏิบัติต่อ'
+            },
+            interview: {
+                label: 'สัมภาษณ์',
+                instruction: 'บริบทคือการสัมภาษณ์ (Interview) เน้นสรุปมุมมอง ประสบการณ์ คำตอบที่โดดเด่นของผู้ถูกสัมภาษณ์ และประเด็นสำคัญที่ผู้สัมภาษณ์เจาะลึก'
+            },
+            general: {
+                label: 'คุยทั่วไป',
+                instruction: 'บริบทคือการสนทนาทั่วไป (General Conversation) เน้นสรุปหัวข้อหลักที่คุยกัน ข้อตกลงร่วมกัน และนัดหมายหรือสิ่งที่ต้องทำต่อ'
+            }
+        };
+
+        const SPEAKER_PALETTE = [
+            { bg: 'bg-[#E8451E]/12 text-[#C73614] dark:text-[#FF7A59]', dot: 'bg-[#E8451E]' },
+            { bg: 'bg-[#2F6F4E]/12 text-[#23563B] dark:text-[#5DC28E]', dot: 'bg-[#2F6F4E]' },
+            { bg: 'bg-[#2563EB]/12 text-[#1D4ED8] dark:text-[#60A5FA]', dot: 'bg-[#2563EB]' },
+            { bg: 'bg-[#B45309]/12 text-[#92400E] dark:text-[#FBBF24]', dot: 'bg-[#B45309]' },
+            { bg: 'bg-[#6D28D9]/12 text-[#5B21B6] dark:text-[#A78BFA]', dot: 'bg-[#6D28D9]' },
+            { bg: 'bg-[#0F766E]/12 text-[#115E59] dark:text-[#2DD4BF]', dot: 'bg-[#0F766E]' }
+        ];
+
+        // Global State
+        let db = null;
+        let allNotesCache = [];
+        let selectedTemplate = 'meeting'; // Default: ประชุมงาน
+        let currentNote = null;
+        let activeWorkspaceTab = 'brief';
+        const inMemoryAudioMap = new Map(); // id -> { blob, objectUrl }
+        let editingSpeakerId = null;
+        let confirmCallback = null;
+
+        // In-Note Search State
+        let inNoteSearchQuery = '';
+        let inNoteMatches = []; // { tab: 'brief'|'script', el: HTMLElement }
+        let currentMatchIdx = -1;
+
+        // Export State
+        let activeExportFormat = 'line';
+
+        // Recording State
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let audioStream = null;
+        let audioContext = null;
+        let analyser = null;
+        let animFrameId = null;
+        let isRecording = false;
+        let isPaused = false;
+        let elapsedSeconds = 0;
+        let timerInterval = null;
+        let wakeLockSentinel = null;
+
+        // Audio Player State
+        const PLAYBACK_SPEEDS = [1, 1.25, 1.5, 2];
+        let speedIndex = 0;
+
+        // =====================================================================
+        // 2. INITIALIZATION & THEME
+        // =====================================================================
+        window.addEventListener('DOMContentLoaded', async () => {
+            applyTheme(localStorage.getItem(LS_THEME) || 'light');
+            updateActiveModelTag();
+            lucide.createIcons();
+            resizeVuCanvas();
+            drawIdleVuBars();
+            setupAudioPlayerListeners();
+
+            await initIndexedDB();
+            await refreshHistoryList();
+
+            window.addEventListener('resize', () => {
+                resizeVuCanvas();
+                if (!isRecording) drawIdleVuBars();
+            });
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && isRecording) {
+                    requestWakeLock();
+                }
+            });
+        });
+
+        function applyTheme(mode) {
+            const isDark = mode === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            const icon = document.getElementById('themeToggleIcon');
+            if (icon) {
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                lucide.createIcons();
+            }
+            updateThemeButtonsUI();
+            if (!isRecording) drawIdleVuBars();
+        }
+
+        function setTheme(mode) {
+            localStorage.setItem(LS_THEME, mode);
+            applyTheme(mode);
+        }
+
+        function toggleThemeQuick() {
+            const current = localStorage.getItem(LS_THEME) || 'light';
+            setTheme(current === 'dark' ? 'light' : 'dark');
+        }
+
+        function updateThemeButtonsUI() {
+            const current = localStorage.getItem(LS_THEME) || 'light';
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                const active = btn.dataset.themeBtn === current;
+                btn.className = active
+                    ? 'theme-btn py-2.5 rounded-xl text-xs font-semibold bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg border border-paper-ink dark:border-graphite-ink'
+                    : 'theme-btn py-2.5 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border text-paper-muted dark:text-graphite-muted';
+            });
+        }
+
+        function getActiveModelId() {
+            return (localStorage.getItem(LS_MODEL_ID) || DEFAULT_MODEL_ID).trim() || DEFAULT_MODEL_ID;
+        }
+
+        function getActiveApiKey() {
+            return (localStorage.getItem(LS_API_KEY) || '').trim();
+        }
+
+        function updateActiveModelTag() {
+            const el = document.getElementById('activeModelTag');
+            if (el) el.textContent = getActiveModelId();
+        }
+
+        // =====================================================================
+        // 3. iOS SAFARI / WKWEBVIEW-SAFE STORAGE (IDB + OPFS + LS FALLBACK)
+        // =====================================================================
+        function initIndexedDB() {
+            return new Promise((resolve) => {
+                if (typeof indexedDB === 'undefined') {
+                    resolve(null);
+                    return;
+                }
+                try {
+                    const request = indexedDB.open(DB_NAME, DB_VERSION);
+                    request.onupgradeneeded = (e) => {
+                        const database = e.target.result;
+                        if (!database.objectStoreNames.contains(STORE_NAME)) {
+                            const store = database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                            store.createIndex('createdAt', 'createdAt', { unique: false });
+                        }
+                    };
+                    request.onsuccess = (e) => {
+                        db = e.target.result;
+                        resolve(db);
+                    };
+                    request.onerror = () => {
+                        db = null;
+                        resolve(null);
+                    };
+                } catch {
+                    db = null;
+                    resolve(null);
+                }
+            });
+        }
+
+        // OPFS helpers for large audio files (> 30 MB)
+        async function saveAudioToOPFS(noteId, blob) {
+            if (!navigator.storage || typeof navigator.storage.getDirectory !== 'function') return false;
+            try {
+                const root = await navigator.storage.getDirectory();
+                const fileHandle = await root.getFileHandle(`${noteId}.audio`, { create: true });
+                const writable = await fileHandle.createWritable();
+                await writable.write(blob);
+                await writable.close();
+                return true;
+            } catch (err) {
+                console.warn('OPFS save failed (falling back to RAM):', err);
+                return false;
+            }
+        }
+
+        async function loadAudioFromOPFS(noteId, mimeType) {
+            if (!navigator.storage || typeof navigator.storage.getDirectory !== 'function') return null;
+            try {
+                const root = await navigator.storage.getDirectory();
+                const fileHandle = await root.getFileHandle(`${noteId}.audio`);
+                const file = await fileHandle.getFile();
+                const buf = await file.arrayBuffer();
+                return new Blob([buf], { type: mimeType || 'audio/mp4' });
+            } catch {
+                return null;
+            }
+        }
+
+        async function deleteAudioFromOPFS(noteId) {
+            if (!navigator.storage || typeof navigator.storage.getDirectory !== 'function') return;
+            try {
+                const root = await navigator.storage.getDirectory();
+                await root.removeEntry(`${noteId}.audio`);
+            } catch {}
+        }
+
+        function sanitizeNoteForStorage(note, includeAudioBuffer = true) {
+            // CRITICAL: NEVER store Blob or File objects in IndexedDB (iOS Safari / WKWebView bug)
+            const clean = {
+                id: note.id,
+                title: note.title,
+                createdAt: note.createdAt,
+                durationSeconds: note.durationSeconds || 0,
+                template: note.template || 'meeting',
+                glossary: note.glossary || '',
+                audioMimeType: note.audioMimeType || 'audio/mp4',
+                audioFileName: note.audioFileName || 'recording.m4a',
+                audioStoredInOPFS: Boolean(note.audioStoredInOPFS),
+                fileUri: note.fileUri || null,
+                fileUriExpiresAt: note.fileUriExpiresAt || null,
+                summaryData: note.summaryData,
+                speakerMap: note.speakerMap || {},
+                actionStates: note.actionStates || [],
+                qaHistory: note.qaHistory || []
+            };
+            if (includeAudioBuffer && note.audioBuffer instanceof ArrayBuffer) {
+                clean.audioBuffer = note.audioBuffer;
+            }
+            return clean;
+        }
+
+        function loadNotesFromFallbackLS() {
+            try {
+                const raw = localStorage.getItem(LS_FALLBACK_NOTES);
+                return raw ? JSON.parse(raw) : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function saveNoteToFallbackLS(note) {
+            try {
+                const list = loadNotesFromFallbackLS();
+                const textOnly = sanitizeNoteForStorage(note, false);
+                const idx = list.findIndex(n => n.id === textOnly.id);
+                if (idx >= 0) list[idx] = textOnly;
+                else list.unshift(textOnly);
+                localStorage.setItem(LS_FALLBACK_NOTES, JSON.stringify(list));
+                return true;
+            } catch {
+                return false;
+            }
+        }
+
+        async function dbPutNote(note) {
+            const payload = sanitizeNoteForStorage(note, true);
+            if (db) {
+                try {
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction(STORE_NAME, 'readwrite');
+                        tx.objectStore(STORE_NAME).put(payload);
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = (e) => reject(e.target.error);
+                    });
+                    return { storage: 'indexeddb' };
+                } catch (err) {
+                    console.warn('IndexedDB put failed, using localStorage fallback:', err);
+                }
+            }
+            const ok = saveNoteToFallbackLS(note);
+            return { storage: ok ? 'localStorage' : 'memory' };
+        }
+
+        async function dbGetAllNotes() {
+            const merged = new Map();
+            loadNotesFromFallbackLS().forEach(n => merged.set(n.id, n));
+
+            if (db) {
+                try {
+                    const idbNotes = await new Promise((resolve, reject) => {
+                        const tx = db.transaction(STORE_NAME, 'readonly');
+                        const req = tx.objectStore(STORE_NAME).getAll();
+                        req.onsuccess = () => resolve(req.result || []);
+                        req.onerror = (e) => reject(e.target.error);
+                    });
+                    idbNotes.forEach(n => merged.set(n.id, n));
+                } catch (err) {
+                    console.warn('IndexedDB read failed:', err);
+                }
+            }
+
+            allNotesCache.forEach(n => {
+                if (!merged.has(n.id)) merged.set(n.id, n);
+            });
+
+            return Array.from(merged.values()).sort((a, b) => b.createdAt - a.createdAt);
+        }
+
+        async function dbDeleteNote(id) {
+            const mem = inMemoryAudioMap.get(id);
+            if (mem?.objectUrl) URL.revokeObjectURL(mem.objectUrl);
+            inMemoryAudioMap.delete(id);
+            await deleteAudioFromOPFS(id);
+
+            allNotesCache = allNotesCache.filter(n => n.id !== id);
+            try {
+                const list = loadNotesFromFallbackLS().filter(n => n.id !== id);
+                localStorage.setItem(LS_FALLBACK_NOTES, JSON.stringify(list));
+            } catch {}
+
+            if (db) {
+                try {
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction(STORE_NAME, 'readwrite');
+                        tx.objectStore(STORE_NAME).delete(id);
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = (e) => reject(e.target.error);
+                    });
+                } catch {}
+            }
+        }
+
+        async function dbClearAll() {
+            for (const n of allNotesCache) {
+                await deleteAudioFromOPFS(n.id);
+            }
+            inMemoryAudioMap.forEach(m => { if (m?.objectUrl) URL.revokeObjectURL(m.objectUrl); });
+            inMemoryAudioMap.clear();
+            allNotesCache = [];
+            try { localStorage.removeItem(LS_FALLBACK_NOTES); } catch {}
+
+            if (db) {
+                try {
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction(STORE_NAME, 'readwrite');
+                        tx.objectStore(STORE_NAME).clear();
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = (e) => reject(e.target.error);
+                    });
+                } catch {}
+            }
+        }
+
+        // =====================================================================
+        // 4. PRE-SUMMARY OPTIONS & HISTORY LIST
+        // =====================================================================
+        function selectTemplate(key) {
+            selectedTemplate = key;
+            document.querySelectorAll('.tpl-btn').forEach(btn => {
+                const active = btn.dataset.tpl === key;
+                btn.className = active
+                    ? 'tpl-btn py-2 rounded-lg text-xs font-semibold transition-all bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg'
+                    : 'tpl-btn py-2 rounded-lg text-xs font-medium transition-all text-paper-muted dark:text-graphite-muted hover:text-paper-ink dark:hover:text-graphite-ink';
+            });
+        }
+
+        function toggleGlossaryPanel() {
+            const panel = document.getElementById('glossaryPanel');
+            const chevron = document.getElementById('glossaryChevron');
+            const isHidden = panel.classList.toggle('hidden');
+            chevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        }
+
+        function updateGlossaryBadge() {
+            const val = document.getElementById('glossaryInput').value.trim();
+            document.getElementById('glossaryActiveBadge').classList.toggle('hidden', !val);
+        }
+
+        function clearGlossary() {
+            document.getElementById('glossaryInput').value = '';
+            updateGlossaryBadge();
+        }
+
+        function scrollToHistory() {
+            document.getElementById('historySection')?.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function refreshHistoryList() {
+            allNotesCache = await dbGetAllNotes();
+            document.getElementById('topHistoryCount').textContent = allNotesCache.length;
+            const q = document.getElementById('historySearchInput').value.trim();
+            renderHistoryList(q);
+        }
+
+        function handleHistorySearch(val) {
+            document.getElementById('btnClearSearch').classList.toggle('hidden', !val.trim());
+            renderHistoryList(val.trim());
+        }
+
+        function clearHistorySearch() {
+            const input = document.getElementById('historySearchInput');
+            input.value = '';
+            document.getElementById('btnClearSearch').classList.add('hidden');
+            renderHistoryList('');
+        }
+
+        function renderHistoryList(searchQuery = '') {
+            const container = document.getElementById('historyList');
+            const q = searchQuery.toLowerCase();
+
+            const filtered = allNotesCache.filter(note => {
+                if (!q) return true;
+                const titleMatch = (note.title || '').toLowerCase().includes(q);
+                const tldrMatch = (note.summaryData?.tldr || '').toLowerCase().includes(q);
+                const scriptMatch = (note.summaryData?.transcript || []).some(t => (t.text || '').toLowerCase().includes(q));
+                return titleMatch || tldrMatch || scriptMatch;
+            });
+
+            document.getElementById('archiveCountLabel').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 px-4 rounded-2xl bg-paper-card dark:bg-graphite-card border border-dashed border-paper-border dark:border-graphite-border space-y-1.5">
+                        <p class="font-mono text-xs font-semibold uppercase tracking-wider text-paper-muted dark:text-graphite-muted">${q ? 'NO MATCH FOUND' : 'ARCHIVE EMPTY'}</p>
+                        <p class="text-xs text-paper-muted dark:text-graphite-muted">${q ? 'ไม่พบรายการที่ตรงกับคำค้นหา' : 'เริ่มบันทึกเสียงหรือนำเข้าไฟล์ด้านบนเพื่อสร้างสรุปแรกของคุณ'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            filtered.forEach(note => {
+                const tpl = TEMPLATES[note.template] || TEMPLATES.meeting;
+                const dateStr = new Date(note.createdAt).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+                const durStr = formatDuration(note.durationSeconds || 0);
+                const spCount = (note.summaryData?.speakerBreakdown || []).length;
+
+                const card = document.createElement('div');
+                card.onclick = () => openWorkspace(note.id);
+                card.className = 'bg-paper-card dark:bg-graphite-card rounded-2xl p-4 border border-paper-border dark:border-graphite-border hover:border-paper-ink dark:hover:border-graphite-ink cursor-pointer active:scale-[0.99] transition space-y-2';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 mb-1 font-mono text-[10px] text-paper-muted dark:text-graphite-muted">
+                                <span class="px-1.5 py-0.5 rounded bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-paper-ink dark:text-graphite-ink font-semibold">${tpl.label}</span>
+                                <span>${dateStr}</span>
+                            </div>
+                            <h3 class="text-sm font-bold line-clamp-1">${escapeHtml(note.title)}</h3>
+                        </div>
+                        <button onclick="requestDeleteNote('${note.id}', event)" class="p-1.5 -mr-1 -mt-1 text-paper-muted hover:text-vermilion dark:hover:text-vermilion-dark transition" aria-label="ลบ">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-paper-muted dark:text-graphite-muted line-clamp-2 leading-relaxed">${escapeHtml(note.summaryData?.tldr || '')}</p>
+                    <div class="flex items-center justify-between pt-1.5 border-t border-paper-border/70 dark:border-graphite-border/70 font-mono text-[10px] text-paper-muted dark:text-graphite-muted">
+                        <span>DUR ${durStr}</span>
+                        <span>${spCount} SPEAKERS</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function requestDeleteNote(id, event) {
+            event.stopPropagation();
+            openConfirmModal(
+                'ลบบันทึกเสียงนี้?',
+                'ไฟล์เสียงและข้อความสรุปจะถูกลบออกจากเครื่องอย่างถาวร',
+                async () => {
+                    await dbDeleteNote(id);
+                    await refreshHistoryList();
+                    showToast('ลบบันทึกเสียงแล้ว', 'info');
+                }
+            );
+        }
+
+        // =====================================================================
+        // 5. RECORDER ENGINE + WAKE LOCK + LIVE VU METER
+        // =====================================================================
+        function getSupportedMimeType() {
+            const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/aac', 'audio/ogg'];
+            for (const t of types) {
+                if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t)) return t;
+            }
+            return '';
+        }
+
+        async function requestWakeLock() {
+            if (!('wakeLock' in navigator)) return;
+            try {
+                wakeLockSentinel = await navigator.wakeLock.request('screen');
+                document.getElementById('wakeLockLed').classList.remove('hidden');
+                wakeLockSentinel.addEventListener('release', () => {
+                    document.getElementById('wakeLockLed').classList.add('hidden');
+                });
+            } catch {}
+        }
+
+        async function releaseWakeLock() {
+            if (wakeLockSentinel) {
+                try { await wakeLockSentinel.release(); } catch {}
+                wakeLockSentinel = null;
+            }
+            document.getElementById('wakeLockLed').classList.add('hidden');
+        }
+
+        async function handleMainRecordClick() {
+            if (!isRecording) await startRecording();
+            else stopRecordingAndProcess();
+        }
+
+        async function startRecording() {
+            try {
+                audioStream = await navigator.mediaDevices.getUserMedia({
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+                });
+
+                const mimeType = getSupportedMimeType();
+                mediaRecorder = new MediaRecorder(audioStream, mimeType ? { mimeType } : {});
+                const actualMime = mediaRecorder.mimeType || mimeType || 'audio/mp4';
+
+                audioChunks = [];
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) audioChunks.push(e.data);
+                };
+
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(audioChunks, { type: actualMime });
+                    const ext = actualMime.includes('mp4') ? 'm4a' : actualMime.includes('webm') ? 'webm' : 'm4a';
+                    const timeTag = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
+                    const dur = elapsedSeconds;
+                    cleanupRecordingResources();
+                    processAudioFile(blob, actualMime, `REC_${timeTag}.${ext}`, dur);
+                };
+
+                mediaRecorder.start(250);
+                isRecording = true;
+                isPaused = false;
+                elapsedSeconds = 0;
+
+                await requestWakeLock();
+                updateRecordingUI(true, false);
+                resizeVuCanvas();
+                await startVuVisualizer(audioStream);
+
+                updateTimerDisplay();
+                timerInterval = setInterval(() => {
+                    if (!isPaused) {
+                        elapsedSeconds++;
+                        updateTimerDisplay();
+                    }
+                }, 1000);
+            } catch (err) {
+                console.error(err);
+                showToast('ไม่สามารถเข้าถึงไมโครโฟนได้ กรุณาอนุญาตสิทธิ์ไมโครโฟนใน Safari', 'error');
+            }
+        }
+
+        function togglePauseRecording() {
+            if (!mediaRecorder || !isRecording) return;
+            if (!isPaused) {
+                if (typeof mediaRecorder.pause === 'function') mediaRecorder.pause();
+                isPaused = true;
+                updateRecordingUI(true, true);
+            } else {
+                if (typeof mediaRecorder.resume === 'function') mediaRecorder.resume();
+                isPaused = false;
+                updateRecordingUI(true, false);
+            }
+        }
+
+        function stopRecordingAndProcess() {
+            if (!mediaRecorder || !isRecording) return;
+            mediaRecorder.stop();
+        }
+
+        function cancelRecording() {
+            if (!mediaRecorder || !isRecording) return;
+            mediaRecorder.onstop = null;
+            mediaRecorder.stop();
+            cleanupRecordingResources();
+            showToast('ยกเลิกการบันทึกเสียงแล้ว', 'info');
+        }
+
+        function cleanupRecordingResources() {
+            isRecording = false;
+            isPaused = false;
+            elapsedSeconds = 0;
+            clearInterval(timerInterval);
+            releaseWakeLock();
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            if (audioContext && audioContext.state !== 'closed') audioContext.close().catch(() => {});
+            if (audioStream) {
+                audioStream.getTracks().forEach(t => t.stop());
+                audioStream = null;
+            }
+            updateTimerDisplay();
+            updateRecordingUI(false, false);
+            drawIdleVuBars();
+        }
+
+        function updateRecordingUI(recording, paused) {
+            const ledDot = document.getElementById('recLedDot');
+            const ledLabel = document.getElementById('recLedLabel');
+            const shape = document.getElementById('recordBtnShape');
+            const btnImport = document.getElementById('btnImportDeck');
+            const btnPause = document.getElementById('btnPauseRec');
+            const btnCancel = document.getElementById('btnCancelRec');
+            const idleSpec = document.getElementById('idleSpecRight');
+            const pauseIcon = document.getElementById('pauseRecIcon');
+            const pauseText = document.getElementById('pauseRecText');
+            const subHint = document.getElementById('deckSubHint');
+
+            if (recording) {
+                btnImport.classList.add('hidden');
+                idleSpec.classList.add('hidden');
+                btnPause.classList.remove('hidden');
+                btnCancel.classList.remove('hidden');
+                shape.className = 'w-5 h-5 rounded-[4px] bg-white transition-all duration-150';
+
+                if (paused) {
+                    ledDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                    ledLabel.textContent = 'PAUSED';
+                    ledLabel.className = 'uppercase tracking-wider text-amber-600 dark:text-amber-400 font-semibold';
+                    pauseIcon.setAttribute('data-lucide', 'play');
+                    pauseText.textContent = 'อัดต่อ';
+                    subHint.textContent = 'พักการบันทึกชั่วคราว — แตะปุ่มสีส้มเพื่อหยุดและสรุป';
+                } else {
+                    ledDot.className = 'w-2 h-2 rounded-full bg-vermilion dark:bg-vermilion-dark led-blink';
+                    ledLabel.textContent = 'REC';
+                    ledLabel.className = 'uppercase tracking-wider text-vermilion dark:text-vermilion-dark font-bold';
+                    pauseIcon.setAttribute('data-lucide', 'pause');
+                    pauseText.textContent = 'พักไว้';
+                    subHint.textContent = 'กำลังบันทึกเสียง — แตะปุ่มสีส้มเพื่อหยุดและส่งให้ AI สรุป';
+                }
+            } else {
+                btnImport.classList.remove('hidden');
+                idleSpec.classList.remove('hidden');
+                btnPause.classList.add('hidden');
+                btnCancel.classList.add('hidden');
+                shape.className = 'w-5 h-5 rounded-full bg-white transition-all duration-150';
+                ledDot.className = 'w-2 h-2 rounded-full bg-paper-muted/40 dark:bg-graphite-muted/40';
+                ledLabel.textContent = 'STANDBY';
+                ledLabel.className = 'uppercase tracking-wider text-paper-muted dark:text-graphite-muted';
+                subHint.textContent = 'แตะปุ่มสีส้มเพื่อเริ่มบันทึก หรือนำเข้าไฟล์เสียงจาก Voice Memos';
+            }
+            lucide.createIcons();
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('timerDisplay').textContent = formatTimerHMS(elapsedSeconds);
+        }
+
+        function resizeVuCanvas() {
+            const canvas = document.getElementById('vuCanvas');
+            if (!canvas || !canvas.parentElement) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+        }
+
+        function drawIdleVuBars() {
+            const canvas = document.getElementById('vuCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const bars = 40;
+            const gap = 3 * (window.devicePixelRatio || 1);
+            const barW = (w - gap * (bars - 1)) / bars;
+            const baseH = 4 * (window.devicePixelRatio || 1);
+
+            ctx.fillStyle = isDark ? 'rgba(236,233,224,0.14)' : 'rgba(24,24,22,0.14)';
+            for (let i = 0; i < bars; i++) {
+                ctx.fillRect(i * (barW + gap), (h - baseH) / 2, barW, baseH);
+            }
+        }
+
+        async function startVuVisualizer(stream) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            audioContext = new AudioCtx();
+            if (audioContext.state === 'suspended') {
+                await audioContext.resume().catch(() => {});
+            }
+            const source = audioContext.createMediaStreamSource(stream);
+            analyser = audioContext.createAnalyser();
+            analyser.fftSize = 128;
+            source.connect(analyser);
+
+            const canvas = document.getElementById('vuCanvas');
+            const ctx = canvas.getContext('2d');
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+            function draw() {
+                if (!isRecording) return;
+                animFrameId = requestAnimationFrame(draw);
+                const w = canvas.width;
+                const h = canvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                const isDark = document.documentElement.classList.contains('dark');
+                const bars = 40;
+                const gap = 3 * (window.devicePixelRatio || 1);
+                const barW = (w - gap * (bars - 1)) / bars;
+
+                if (isPaused) {
+                    drawIdleVuBars();
+                    return;
+                }
+
+                analyser.getByteFrequencyData(dataArray);
+                for (let i = 0; i < bars; i++) {
+                    const val = dataArray[Math.floor((i / bars) * dataArray.length)] || 0;
+                    const ratio = Math.max(0.08, val / 255);
+                    const barH = ratio * (h * 0.88);
+                    ctx.fillStyle = ratio > 0.72 ? (isDark ? '#FF542E' : '#E8451E') : (isDark ? '#ECE9E0' : '#181816');
+                    ctx.fillRect(i * (barW + gap), (h - barH) / 2, barW, barH);
+                }
+            }
+            draw();
+        }
+
+        // =====================================================================
+        // 6. IMPORT AUDIO FILE (UP TO 2 GB / 4 HOURS)
+        // =====================================================================
+        function handleFileImport(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            event.target.value = '';
+
+            if (file.size > 2 * 1024 * 1024 * 1024) {
+                showToast('ไฟล์มีขนาดเกินขีดจำกัด 2 GB', 'error');
+                return;
+            }
+
+            let mimeType = file.type;
+            if (!mimeType) {
+                const ext = file.name.split('.').pop().toLowerCase();
+                const map = { m4a: 'audio/mp4', mp4: 'audio/mp4', mp3: 'audio/mp3', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', webm: 'audio/webm', aac: 'audio/aac' };
+                mimeType = map[ext] || 'audio/mp4';
+            }
+
+            const tempUrl = URL.createObjectURL(file);
+            const tempAudio = new Audio(tempUrl);
+            tempAudio.addEventListener('loadedmetadata', () => {
+                const dur = isFinite(tempAudio.duration) ? Math.round(tempAudio.duration) : 0;
+                URL.revokeObjectURL(tempUrl);
+                processAudioFile(file, mimeType, file.name, dur);
+            });
+            tempAudio.addEventListener('error', () => {
+                URL.revokeObjectURL(tempUrl);
+                processAudioFile(file, mimeType, file.name, 0);
+            });
+        }
+
+        // =====================================================================
+        // 7. GEMINI API PIPELINE (DUAL-MODE + EVIDENCE-LINKED SCHEMA)
+        // =====================================================================
+        function resetProcessingUI(fileName, modelId) {
+            document.getElementById('processingFileName').textContent = fileName;
+            document.getElementById('procModelBadge').textContent = modelId;
+            document.getElementById('step1Mark').className = 'text-vermilion dark:text-vermilion-dark';
+            document.getElementById('step1Mark').textContent = '01';
+            document.getElementById('step2Mark').className = '';
+            document.getElementById('step2Mark').textContent = '02';
+            document.getElementById('step3Mark').className = '';
+            document.getElementById('step3Mark').textContent = '03';
+            setProcessingStep(1, 5, 'กำลังเตรียมไฟล์เสียง...');
+        }
+
+        function setProcessingStep(step, percent = 0, detail = '') {
+            const s2 = document.getElementById('step2Row');
+            const s3 = document.getElementById('step3Row');
+            if (step === 1) {
+                document.getElementById('uploadPercentText').textContent = `${percent}%`;
+                document.getElementById('uploadProgressBar').style.width = `${percent}%`;
+                if (detail) document.getElementById('uploadChunkDetail').textContent = detail;
+                s2.classList.add('opacity-35');
+                s3.classList.add('opacity-35');
+            } else if (step === 2) {
+                document.getElementById('uploadPercentText').textContent = '100%';
+                document.getElementById('uploadProgressBar').style.width = '100%';
+                document.getElementById('step1Mark').className = 'text-sage';
+                document.getElementById('step1Mark').textContent = '✓';
+                s2.classList.remove('opacity-35');
+                document.getElementById('step2Mark').className = 'text-vermilion dark:text-vermilion-dark';
+            } else if (step === 3) {
+                document.getElementById('step2Mark').className = 'text-sage';
+                document.getElementById('step2Mark').textContent = '✓';
+                s3.classList.remove('opacity-35');
+                document.getElementById('step3Mark').className = 'text-vermilion dark:text-vermilion-dark';
+            }
+        }
+
+        async function fetchWithBackoff(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.ok) return res;
+                    if (res.status === 429 || res.status >= 500) {
+                        if (attempt === maxRetries) throw new Error(`API Error (${res.status})`);
+                    } else {
+                        const errJson = await res.json().catch(() => ({}));
+                        throw new Error(errJson?.error?.message || `HTTP Error ${res.status}`);
+                    }
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                }
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            }
+        }
+
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function uploadLargeFileResumable(blob, mimeType, displayName, apiKey) {
+            const totalSize = blob.size;
+            const totalChunks = Math.ceil(totalSize / CHUNK_SIZE_BYTES);
+
+            setProcessingStep(1, 2, `เริ่ม Resumable Upload (${(totalSize / (1024*1024)).toFixed(1)} MB)...`);
+            const initRes = await fetchWithBackoff(`https://generativelanguage.googleapis.com/upload/v1beta/files?key=${apiKey}`, {
+                method: 'POST',
+                headers: {
+                    'X-Goog-Upload-Protocol': 'resumable',
+                    'X-Goog-Upload-Command': 'start',
+                    'X-Goog-Upload-Header-Content-Length': String(totalSize),
+                    'X-Goog-Upload-Header-Content-Type': mimeType,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ file: { display_name: displayName } })
+            });
+
+            const uploadUrl = initRes.headers.get('x-goog-upload-url');
+            if (!uploadUrl) throw new Error('ไม่ได้รับ Resumable Upload URL จากเซิร์ฟเวอร์');
+
+            let offset = 0;
+            let chunkIndex = 0;
+            let fileInfo = null;
+
+            while (offset < totalSize) {
+                chunkIndex++;
+                const end = Math.min(offset + CHUNK_SIZE_BYTES, totalSize);
+                const chunk = blob.slice(offset, end);
+                const isLast = end >= totalSize;
+                const command = isLast ? 'upload, finalize' : 'upload';
+
+                const pct = Math.min(95, Math.round(((chunkIndex - 0.5) / totalChunks) * 100));
+                setProcessingStep(1, pct, `CHUNK ${chunkIndex} / ${totalChunks} — ${pct}%`);
+
+                const chunkRes = await fetchWithBackoff(uploadUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Length': String(chunk.size),
+                        'X-Goog-Upload-Offset': String(offset),
+                        'X-Goog-Upload-Command': command
+                    },
+                    body: chunk
+                });
+
+                if (isLast) {
+                    const data = await chunkRes.json();
+                    fileInfo = data.file || data;
+                }
+                offset = end;
+            }
+
+            if (!fileInfo || !fileInfo.uri) throw new Error('อัปโหลดไฟล์ไม่สำเร็จ');
+
+            setProcessingStep(1, 98, 'กำลังตรวจสอบสถานะไฟล์ (ACTIVE)...');
+            const fileNameId = fileInfo.name;
+            let state = fileInfo.state;
+            let pollCount = 0;
+
+            while (state === 'PROCESSING' && pollCount < 60) {
+                await new Promise(r => setTimeout(r, 2500));
+                const checkRes = await fetchWithBackoff(`https://generativelanguage.googleapis.com/v1beta/${fileNameId}?key=${apiKey}`, { method: 'GET' });
+                const checkData = await checkRes.json();
+                state = checkData.state;
+                pollCount++;
+            }
+
+            if (state === 'FAILED') throw new Error('เซิร์ฟเวอร์ไม่สามารถประมวลผลไฟล์เสียงนี้ได้');
+            return {
+                uri: fileInfo.uri,
+                mimeType: fileInfo.mimeType || mimeType,
+                expiresAt: Date.now() + 48 * 60 * 60 * 1000
+            };
+        }
+
+        function buildSummarySchema(includeTranscript = true) {
+            const props = {
+                title: { type: 'STRING' },
+                tldr: { type: 'STRING' },
+                keyTakeaways: {
+                    type: 'ARRAY',
+                    items: {
+                        type: 'OBJECT',
+                        properties: {
+                            title: { type: 'STRING' },
+                            insight: { type: 'STRING' },
+                            timestamp: { type: 'STRING' },
+                            seconds: { type: 'NUMBER' }
+                        },
+                        required: ['title', 'insight', 'timestamp', 'seconds']
+                    }
+                },
+                speakerBreakdown: {
+                    type: 'ARRAY',
+                    items: {
+                        type: 'OBJECT',
+                        properties: {
+                            speaker: { type: 'STRING' },
+                            points: { type: 'ARRAY', items: { type: 'STRING' } }
+                        },
+                        required: ['speaker', 'points']
+                    }
+                },
+                decisions: {
+                    type: 'ARRAY',
+                    items: {
+                        type: 'OBJECT',
+                        properties: {
+                            text: { type: 'STRING' },
+                            timestamp: { type: 'STRING' },
+                            seconds: { type: 'NUMBER' }
+                        },
+                        required: ['text', 'timestamp', 'seconds']
+                    }
+                },
+                actionItems: {
+                    type: 'ARRAY',
+                    items: {
+                        type: 'OBJECT',
+                        properties: {
+                            task: { type: 'STRING' },
+                            owner: { type: 'STRING' },
+                            deadline: { type: 'STRING' },
+                            timestamp: { type: 'STRING' },
+                            seconds: { type: 'NUMBER' }
+                        },
+                        required: ['task', 'owner', 'deadline', 'timestamp', 'seconds']
+                    }
+                }
+            };
+
+            const required = ['title', 'tldr', 'keyTakeaways', 'speakerBreakdown', 'decisions', 'actionItems'];
+            if (includeTranscript) {
+                props.transcript = {
+                    type: 'ARRAY',
+                    items: {
+                        type: 'OBJECT',
+                        properties: {
+                            speaker: { type: 'STRING' },
+                            timestamp: { type: 'STRING' },
+                            seconds: { type: 'NUMBER' },
+                            text: { type: 'STRING' }
+                        },
+                        required: ['speaker', 'timestamp', 'seconds', 'text']
+                    }
+                };
+                required.push('transcript');
+            }
+            return { type: 'OBJECT', properties: props, required };
+        }
+
+        function buildSystemPrompt(templateKey, glossaryText) {
+            const tpl = TEMPLATES[templateKey] || TEMPLATES.meeting;
+            const glossaryBlock = glossaryText
+                ? `\nบริบทและศัพท์เฉพาะที่ผู้ใช้ระบุ (ให้สะกดชื่อคนและคำเหล่านี้ให้ถูกต้องตามนี้): ${glossaryText}\n`
+                : '';
+
+            return `คุณคือบรรณาธิการถอดเสียงและสรุปบทสนทนาระดับมืออาชีพ (MONO // VOICE BRIEF)
+${tpl.instruction}${glossaryBlock}
+กฎเหล็ก (ห้ามฝ่าฝืน):
+1. กระชับ ไม่เวิ้นเว้อ ห้ามเกริ่นนำ (เช่น "จากการฟังไฟล์เสียงพบว่า...") ให้เข้าประเด็นทันที
+2. Thai-English Code-Switching: คงศัพท์เทคนิค ชื่อระบบ หรือคำทับศัพท์ภาษาอังกฤษไว้เป็นภาษาอังกฤษตามที่พูดจริง ห้ามแปลเป็นภาษาไทยที่ฟังดูฝืน
+3. Anti-Hallucination: หากช่วงใดเสียงเบา พูดแทรกกัน หรือไม่ชัดเจน ให้ใส่ "[ฟังไม่ชัด]" ห้ามเดาตัวเลข วันที่ หรืองบประมาณเองเด็ดขาด
+4. Evidence-Linked Summary: ทุกข้อใน keyTakeaways, decisions และ actionItems ต้องแนบ timestamp ("MM:SS") และ seconds (ตัวเลขวินาที) ที่อ้างอิงตรงกับช่วงเวลาจริงในเสียง
+5. tldr ต้องไม่เกิน 2-3 ประโยค ระบุแค่คุยเรื่องอะไรและบทสรุปคืออะไร
+6. keyTakeaways จำกัด 3-5 ข้อ สั้น กระชับ (title สั้น + insight 1 ประโยค)
+7. แยกผู้พูด (Speaker Diarization) ใช้ "ผู้พูดคนที่ 1", "ผู้พูดคนที่ 2" หรือชื่อจริงหากมีการเรียกชื่อในเสียง
+8. ใน decisions ใส่เฉพาะมติหรือข้อสรุปที่ตกลงเคาะกันแล้วจริงๆ หากไม่มีให้ส่ง []`;
+        }
+
+        async function processAudioFile(blob, mimeType, fileName, durationSeconds) {
+            const cleanMime = (mimeType || 'audio/mp4').split(';')[0].trim();
+            const apiKey = getActiveApiKey();
+            const modelId = getActiveModelId();
+            const glossaryText = document.getElementById('glossaryInput').value.trim();
+
+            resetProcessingUI(fileName, modelId);
+            document.getElementById('viewProcessing').classList.remove('hidden');
+
+            let parsed = null;
+            let cachedFileUri = null;
+            let cachedFileUriExpiresAt = null;
+
+            // 1) GEMINI API PHASE (Isolated try/catch)
+            try {
+                let audioPart;
+                if (blob.size < INLINE_THRESHOLD_BYTES) {
+                    setProcessingStep(1, 45, `INLINE MODE (${(blob.size / (1024*1024)).toFixed(1)} MB)...`);
+                    const base64Data = await blobToBase64(blob);
+                    audioPart = { inlineData: { mimeType: cleanMime, data: base64Data } };
+                    setProcessingStep(1, 100, 'พร้อมส่งวิเคราะห์');
+                } else {
+                    const uploaded = await uploadLargeFileResumable(blob, cleanMime, fileName, apiKey);
+                    audioPart = { fileData: { mimeType: uploaded.mimeType, fileUri: uploaded.uri } };
+                    cachedFileUri = uploaded.uri;
+                    cachedFileUriExpiresAt = uploaded.expiresAt;
+                }
+
+                setProcessingStep(2);
+
+                const payload = {
+                    systemInstruction: { parts: [{ text: buildSystemPrompt(selectedTemplate, glossaryText) }] },
+                    contents: [{
+                        role: 'user',
+                        parts: [
+                            { text: 'ถอดเสียง แยกผู้พูด พร้อมระบุเวลา และสรุปใจความสำคัญ 5 Section แบบมีหลักฐานเวลา [MM:SS] ตาม JSON Schema ที่กำหนด' },
+                            audioPart
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        responseSchema: buildSummarySchema(true)
+                    }
+                };
+
+                const genUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${apiKey}`;
+                const genRes = await fetchWithBackoff(genUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                setProcessingStep(3);
+                const resultJson = await genRes.json();
+                const rawText = resultJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error('ไม่ได้รับผลลัพธ์จาก AI');
+
+                parsed = JSON.parse(rawText);
+            } catch (apiErr) {
+                console.error('Gemini API Error:', apiErr);
+                document.getElementById('viewProcessing').classList.add('hidden');
+                showToast(`เกิดข้อผิดพลาดจาก API: ${apiErr.message}`, 'error');
+                return;
+            }
+
+            // 2) STORAGE PHASE (Completely isolated — NEVER blocks rendering summary)
+            const noteId = 'note_' + Date.now();
+            const speakerMap = {};
+            (parsed.speakerBreakdown || []).forEach(s => { speakerMap[s.speaker] = s.speaker; });
+            (parsed.transcript || []).forEach(t => { if (!speakerMap[t.speaker]) speakerMap[t.speaker] = t.speaker; });
+
+            const objectUrl = URL.createObjectURL(blob);
+            inMemoryAudioMap.set(noteId, { blob, objectUrl });
+
+            let audioBuffer = null;
+            let audioStoredInOPFS = false;
+
+            if (blob.size <= MAX_IDB_AUDIO_BYTES) {
+                try {
+                    audioBuffer = await blob.arrayBuffer();
+                } catch {}
+            } else {
+                audioStoredInOPFS = await saveAudioToOPFS(noteId, blob);
+            }
+
+            const newNote = {
+                id: noteId,
+                title: parsed.title || fileName,
+                createdAt: Date.now(),
+                durationSeconds: durationSeconds,
+                template: selectedTemplate,
+                glossary: glossaryText,
+                audioBuffer: audioBuffer,
+                audioMimeType: cleanMime,
+                audioFileName: fileName,
+                audioStoredInOPFS: audioStoredInOPFS,
+                fileUri: cachedFileUri,
+                fileUriExpiresAt: cachedFileUriExpiresAt,
+                summaryData: parsed,
+                speakerMap: speakerMap,
+                actionStates: (parsed.actionItems || []).map(() => false),
+                qaHistory: []
+            };
+
+            allNotesCache = [newNote, ...allNotesCache.filter(n => n.id !== noteId)];
+
+            let storageNotice = '';
+            try {
+                const saveResult = await dbPutNote(newNote);
+                if (saveResult.storage === 'localStorage') storageNotice = ' (โหมดสำรองข้อความ)';
+                else if (saveResult.storage === 'memory') storageNotice = ' (แสดงผลชั่วคราวใน RAM)';
+            } catch {
+                storageNotice = ' (แสดงผลชั่วคราวใน RAM)';
+            }
+
+            await refreshHistoryList().catch(() => {});
+            document.getElementById('viewProcessing').classList.add('hidden');
+            await openWorkspace(newNote.id);
+            showToast(`สรุปบทสนทนาเรียบร้อยแล้ว${storageNotice}`, 'success');
+        }
+
+        // =====================================================================
+        // 8. SMART NOTE WORKSPACE (3 TABS + EVIDENCE JUMP)
+        // =====================================================================
+        async function getPlayableAudioForNote(note) {
+            if (!note) return null;
+            const cached = inMemoryAudioMap.get(note.id);
+            if (cached?.objectUrl) return cached;
+
+            if (note.audioBuffer instanceof ArrayBuffer) {
+                const mime = note.audioMimeType || 'audio/mp4';
+                const reconstructedBlob = new Blob([note.audioBuffer], { type: mime });
+                const objectUrl = URL.createObjectURL(reconstructedBlob);
+                const entry = { blob: reconstructedBlob, objectUrl };
+                inMemoryAudioMap.set(note.id, entry);
+                return entry;
+            }
+
+            if (note.audioStoredInOPFS) {
+                const opfsBlob = await loadAudioFromOPFS(note.id, note.audioMimeType);
+                if (opfsBlob) {
+                    const objectUrl = URL.createObjectURL(opfsBlob);
+                    const entry = { blob: opfsBlob, objectUrl };
+                    inMemoryAudioMap.set(note.id, entry);
+                    return entry;
+                }
+            }
+            return null;
+        }
+
+        async function openWorkspace(noteId) {
+            const note = allNotesCache.find(n => n.id === noteId);
+            if (!note) return;
+            currentNote = note;
+            inNoteSearchQuery = '';
+            inNoteMatches = [];
+            currentMatchIdx = -1;
+            document.getElementById('inNoteSearchBar').classList.add('hidden');
+            document.getElementById('inNoteSearchInput').value = '';
+
+            const audioEl = document.getElementById('wsAudioEl');
+            const playable = await getPlayableAudioForNote(note);
+            if (playable?.objectUrl) {
+                audioEl.src = playable.objectUrl;
+                document.getElementById('stickyPlayer').classList.remove('hidden');
+            } else {
+                audioEl.removeAttribute('src');
+                document.getElementById('stickyPlayer').classList.add('hidden');
+            }
+
+            speedIndex = 0;
+            audioEl.playbackRate = 1;
+            document.getElementById('btnSpeedCycle').textContent = '1x';
+            document.getElementById('playerCurTime').textContent = '00:00';
+            document.getElementById('playerTotTime').textContent = formatDuration(note.durationSeconds || 0);
+            document.getElementById('playerSeekBar').value = 0;
+            updatePlayPauseIcon(false);
+
+            renderWorkspaceContent();
+            renderAskChatList();
+            switchWorkspaceTab('brief');
+
+            document.getElementById('viewDeck').classList.add('hidden');
+            document.getElementById('viewWorkspace').classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        function closeWorkspace() {
+            document.getElementById('wsAudioEl').pause();
+            document.getElementById('viewWorkspace').classList.add('hidden');
+            document.getElementById('viewDeck').classList.remove('hidden');
+            refreshHistoryList();
+        }
+
+        function requestDeleteCurrentNote() {
+            if (!currentNote) return;
+            const idToDelete = currentNote.id;
+            openConfirmModal(
+                'ลบบันทึกเสียงนี้?',
+                'ไฟล์เสียงและข้อความสรุปจะถูกลบออกจากเครื่องอย่างถาวร',
+                async () => {
+                    await dbDeleteNote(idToDelete);
+                    closeWorkspace();
+                    showToast('ลบบันทึกเสียงแล้ว', 'info');
+                }
+            );
+        }
+
+        function getSpeakerDisplayName(speakerId) {
+            return (currentNote?.speakerMap && currentNote.speakerMap[speakerId]) || speakerId;
+        }
+
+        function getSpeakerPalette(speakerId) {
+            const keys = Object.keys(currentNote?.speakerMap || {});
+            const idx = keys.indexOf(speakerId);
+            return SPEAKER_PALETTE[(idx >= 0 ? idx : 0) % SPEAKER_PALETTE.length];
+        }
+
+        function highlightTextHtml(rawText) {
+            const escaped = escapeHtml(rawText || '');
+            if (!inNoteSearchQuery) return escaped;
+            const safeRegex = inNoteSearchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            return escaped.replace(new RegExp(`(${safeRegex})`, 'gi'), '<mark class="search-hit">$1</mark>');
+        }
+
+        function renderTimestampBadge(tsLabel, seconds) {
+            const label = tsLabel || formatDuration(seconds || 0);
+            const sec = Number(seconds) || parseTimestampToSeconds(label);
+            return `<button type="button" onclick="event.stopPropagation(); jumpToEvidence(${sec})" class="inline-flex items-center px-1.5 py-0.5 rounded bg-vermilion/12 dark:bg-vermilion-dark/15 text-vermilion dark:text-vermilion-dark font-mono text-[10px] font-semibold hover:bg-vermilion hover:text-white active:scale-95 transition align-middle">[${escapeHtml(label)}]</button>`;
+        }
+
+        function renderWorkspaceContent() {
+            if (!currentNote) return;
+            const data = currentNote.summaryData || {};
+            const tpl = TEMPLATES[currentNote.template] || TEMPLATES.meeting;
+
+            document.getElementById('wsTitle').textContent = currentNote.title;
+            document.getElementById('wsTemplateBadge').textContent = tpl.label;
+            document.getElementById('wsDate').textContent = new Date(currentNote.createdAt).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+            document.getElementById('wsDuration').textContent = formatDuration(currentNote.durationSeconds || 0);
+
+            // 01 // TL;DR
+            document.getElementById('wsTldr').innerHTML = highlightTextHtml(data.tldr || '-');
+
+            // 02 // KEY TAKEAWAYS
+            const ktEl = document.getElementById('wsKeyTakeaways');
+            ktEl.innerHTML = '';
+            (data.keyTakeaways || []).forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'flex items-start gap-2.5 leading-relaxed';
+                li.innerHTML = `
+                    <span class="font-mono text-vermilion dark:text-vermilion-dark font-bold mt-0.5">—</span>
+                    <div class="flex-1">
+                        <strong class="font-semibold">${highlightTextHtml(item.title)}</strong>:
+                        <span class="text-paper-muted dark:text-graphite-muted">${highlightTextHtml(item.insight)}</span>
+                        <span class="ml-1">${renderTimestampBadge(item.timestamp, item.seconds)}</span>
+                    </div>
+                `;
+                ktEl.appendChild(li);
+            });
+
+            // 03 // SPEAKER BREAKDOWN
+            const sbEl = document.getElementById('wsSpeakerBreakdown');
+            sbEl.innerHTML = '';
+            (data.speakerBreakdown || []).forEach(sp => {
+                const pal = getSpeakerPalette(sp.speaker);
+                const displayName = getSpeakerDisplayName(sp.speaker);
+                const pointsHtml = (sp.points || []).map(p => `<li class="flex items-start gap-2"><span class="text-paper-muted dark:text-graphite-muted">•</span><span>${highlightTextHtml(p)}</span></li>`).join('');
+                const box = document.createElement('div');
+                box.className = 'p-3.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border space-y-2';
+                box.innerHTML = `
+                    <button onclick="openRenameSpeakerModal('${escapeAttr(sp.speaker)}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold ${pal.bg} active:scale-95 transition">
+                        <span class="w-1.5 h-1.5 rounded-full ${pal.dot}"></span>
+                        <span>${escapeHtml(displayName)}</span>
+                        <i data-lucide="pencil" class="w-3 h-3 opacity-60"></i>
+                    </button>
+                    <ul class="space-y-1 text-sm leading-relaxed">${pointsHtml}</ul>
+                `;
+                sbEl.appendChild(box);
+            });
+
+            // 04 // DECISIONS MADE (Auto-hidden if empty)
+            const decCard = document.getElementById('wsDecisionsCard');
+            const decList = document.getElementById('wsDecisionsList');
+            if (data.decisions && data.decisions.length > 0) {
+                decCard.classList.remove('hidden');
+                decList.innerHTML = data.decisions.map(d => `
+                    <li class="flex items-start gap-2 leading-relaxed">
+                        <i data-lucide="check" class="w-4 h-4 text-sage mt-0.5 shrink-0"></i>
+                        <div class="flex-1">
+                            <span class="font-medium">${highlightTextHtml(d.text)}</span>
+                            <span class="ml-1">${renderTimestampBadge(d.timestamp, d.seconds)}</span>
+                        </div>
+                    </li>
+                `).join('');
+            } else {
+                decCard.classList.add('hidden');
+            }
+
+            // 05 // ACTION ITEMS
+            const aiEl = document.getElementById('wsActionItems');
+            aiEl.innerHTML = '';
+            if (data.actionItems && data.actionItems.length > 0) {
+                data.actionItems.forEach((item, idx) => {
+                    const isDone = Boolean(currentNote.actionStates?.[idx]);
+                    const row = document.createElement('label');
+                    row.className = `flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${isDone ? 'bg-paper-bg/60 dark:bg-graphite-bg/60 border-paper-border/60 dark:border-graphite-border/60 opacity-60' : 'bg-paper-bg dark:bg-graphite-bg border-paper-border dark:border-graphite-border'}`;
+                    row.innerHTML = `
+                        <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleActionItem(${idx}, this.checked)" class="mt-1 w-4 h-4 rounded accent-[#2F6F4E] shrink-0">
+                        <div class="text-sm flex-1 min-w-0">
+                            <p class="${isDone ? 'line-through text-paper-muted dark:text-graphite-muted' : 'font-medium'}">
+                                ${highlightTextHtml(item.task)}
+                                <span class="ml-1">${renderTimestampBadge(item.timestamp, item.seconds)}</span>
+                            </p>
+                            <div class="flex flex-wrap gap-2 mt-1 font-mono text-[10px] text-paper-muted dark:text-graphite-muted">
+                                ${item.owner ? `<span>OWNER: ${highlightTextHtml(item.owner)}</span>` : ''}
+                                ${item.deadline ? `<span>DUE: ${highlightTextHtml(item.deadline)}</span>` : ''}
+                            </div>
+                        </div>
+                    `;
+                    aiEl.appendChild(row);
+                });
+            } else {
+                aiEl.innerHTML = `<p class="text-xs text-paper-muted dark:text-graphite-muted">ไม่มีรายการสิ่งที่ต้องทำเพิ่มเติม</p>`;
+            }
+
+            // TAB 2: TRANSCRIPT
+            const trEl = document.getElementById('wsTranscriptList');
+            const transcript = data.transcript || [];
+            document.getElementById('wsScriptCount').textContent = `${transcript.length} LINES`;
+            trEl.innerHTML = '';
+
+            transcript.forEach((line, idx) => {
+                const pal = getSpeakerPalette(line.speaker);
+                const displayName = getSpeakerDisplayName(line.speaker);
+                const ts = line.timestamp || formatDuration(line.seconds || 0);
+                const row = document.createElement('div');
+                row.id = `tr-line-${idx}`;
+                row.className = 'tr-line p-3.5 rounded-xl bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border cursor-pointer active:scale-[0.99] transition-all space-y-1.5';
+                row.onclick = () => jumpToTimestamp(line.seconds || 0, idx);
+                row.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <button onclick="event.stopPropagation(); openRenameSpeakerModal('${escapeAttr(line.speaker)}')" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold ${pal.bg}">
+                            <span class="w-1.5 h-1.5 rounded-full ${pal.dot}"></span>
+                            <span>${escapeHtml(displayName)}</span>
+                        </button>
+                        <span class="font-mono text-[11px] font-semibold text-vermilion dark:text-vermilion-dark">[${escapeHtml(ts)}]</span>
+                    </div>
+                    <p class="text-sm leading-relaxed">${highlightTextHtml(line.text)}</p>
+                `;
+                trEl.appendChild(row);
+            });
+
+            lucide.createIcons();
+        }
+
+        function switchWorkspaceTab(tab) {
+            activeWorkspaceTab = tab;
+            const btns = {
+                brief: document.getElementById('tabBtnBrief'),
+                script: document.getElementById('tabBtnScript'),
+                ask: document.getElementById('tabBtnAsk')
+            };
+            const views = {
+                brief: document.getElementById('wsBriefView'),
+                script: document.getElementById('wsScriptView'),
+                ask: document.getElementById('wsAskView')
+            };
+
+            Object.keys(btns).forEach(k => {
+                const active = k === tab;
+                btns[k].className = active
+                    ? 'py-2 rounded-lg text-xs font-semibold bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg transition-all flex items-center justify-center gap-1'
+                    : 'py-2 rounded-lg text-xs font-medium text-paper-muted dark:text-graphite-muted transition-all flex items-center justify-center gap-1';
+                views[k].classList.toggle('hidden', !active);
+            });
+        }
+
+        function jumpToEvidence(seconds) {
+            const transcript = currentNote?.summaryData?.transcript || [];
+            let closestIdx = 0;
+            let minDiff = Infinity;
+            transcript.forEach((line, idx) => {
+                const diff = Math.abs((line.seconds || 0) - seconds);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    closestIdx = idx;
+                }
+            });
+
+            switchWorkspaceTab('script');
+            jumpToTimestamp(seconds, closestIdx);
+
+            setTimeout(() => {
+                const el = document.getElementById(`tr-line-${closestIdx}`);
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 80);
+        }
+
+        async function toggleActionItem(index, checked) {
+            if (!currentNote) return;
+            if (!currentNote.actionStates) currentNote.actionStates = [];
+            currentNote.actionStates[index] = checked;
+            await dbPutNote(currentNote);
+            renderWorkspaceContent();
+        }
+
+        // =====================================================================
+        // 9. IN-NOTE INSTANT KEYWORD SEARCH (AUTO-TAB SWITCH)
+        // =====================================================================
+        function toggleInNoteSearch(forceState = null) {
+            const bar = document.getElementById('inNoteSearchBar');
+            const show = forceState !== null ? forceState : bar.classList.contains('hidden');
+            bar.classList.toggle('hidden', !show);
+            if (show) {
+                setTimeout(() => document.getElementById('inNoteSearchInput').focus(), 50);
+            } else {
+                inNoteSearchQuery = '';
+                inNoteMatches = [];
+                currentMatchIdx = -1;
+                document.getElementById('inNoteSearchInput').value = '';
+                document.getElementById('inNoteMatchCount').textContent = '0 / 0';
+                renderWorkspaceContent();
+            }
+        }
+
+        function runInNoteSearch(query) {
+            inNoteSearchQuery = query.trim();
+            renderWorkspaceContent();
+
+            inNoteMatches = [];
+            currentMatchIdx = -1;
+
+            if (!inNoteSearchQuery) {
+                document.getElementById('inNoteMatchCount').textContent = '0 / 0';
+                return;
+            }
+
+            document.querySelectorAll('#wsBriefView mark.search-hit').forEach(el => {
+                inNoteMatches.push({ tab: 'brief', el });
+            });
+            document.querySelectorAll('#wsScriptView mark.search-hit').forEach(el => {
+                inNoteMatches.push({ tab: 'script', el });
+            });
+
+            if (inNoteMatches.length > 0) {
+                currentMatchIdx = 0;
+                focusCurrentSearchMatch();
+            } else {
+                document.getElementById('inNoteMatchCount').textContent = '0 / 0';
+            }
+        }
+
+        function navigateSearchMatch(delta) {
+            if (inNoteMatches.length === 0) return;
+            currentMatchIdx = (currentMatchIdx + delta + inNoteMatches.length) % inNoteMatches.length;
+            focusCurrentSearchMatch();
+        }
+
+        function focusCurrentSearchMatch() {
+            inNoteMatches.forEach(m => m.el.classList.remove('search-hit-active'));
+            const target = inNoteMatches[currentMatchIdx];
+            if (!target) return;
+
+            document.getElementById('inNoteMatchCount').textContent = `${currentMatchIdx + 1} / ${inNoteMatches.length}`;
+            if (activeWorkspaceTab !== target.tab) {
+                switchWorkspaceTab(target.tab);
+            }
+            target.el.classList.add('search-hit-active');
+            setTimeout(() => {
+                target.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 50);
+        }
+
+        // =====================================================================
+        // 10. ASK THIS NOTE (AI Q&A WITH CLICKABLE [MM:SS] CITATIONS)
+        // =====================================================================
+        function askQuickQuestion(q) {
+            document.getElementById('askInput').value = q;
+            submitAskQuestion();
+        }
+
+        async function submitAskQuestion(event) {
+            if (event) event.preventDefault();
+            if (!currentNote) return;
+            const input = document.getElementById('askInput');
+            const question = input.value.trim();
+            if (!question) return;
+
+            input.value = '';
+            const btn = document.getElementById('btnAskSend');
+            btn.disabled = true;
+            btn.textContent = '...';
+
+            if (!currentNote.qaHistory) currentNote.qaHistory = [];
+            currentNote.qaHistory.push({ role: 'user', text: question });
+            currentNote.qaHistory.push({ role: 'assistant', text: 'กำลังค้นหาคำตอบจากบทสนทนา...', loading: true });
+            renderAskChatList();
+
+            try {
+                const d = currentNote.summaryData || {};
+                const transcriptText = (d.transcript || [])
+                    .map(t => `[${t.timestamp || formatDuration(t.seconds)}] ${getSpeakerDisplayName(t.speaker)}: ${t.text}`)
+                    .join('\n');
+
+                const contextText = `หัวข้อ: ${currentNote.title}\nสรุป TL;DR: ${d.tldr || ''}\n\nบทสนทนาทั้งหมด:\n${transcriptText}`;
+
+                const payload = {
+                    systemInstruction: {
+                        parts: [{
+                            text: `คุณคือผู้ช่วยตอบคำถามจากบันทึกการประชุม (MONO // VOICE BRIEF)
+กฎการตอบ:
+1. ตอบเป็นภาษาไทยที่สั้น กระชับ ตรงประเด็น อิงจากข้อมูลในบทสนทนาเท่านั้น ห้ามมโนเอง
+2. ทุกครั้งที่อ้างอิงข้อมูลจากบทสนทนา ให้แนบเวลาในรูปแบบ [MM:SS] เช่น [04:15] เสมอ เพื่อให้ผู้ใช้กดข้ามไปฟังเสียงได้
+3. หากไม่พบข้อมูลในบันทึก ให้ตอบตรงๆ ว่าไม่พบการกล่าวถึงในบันทึกนี้`
+                        }]
+                    },
+                    contents: [{
+                        role: 'user',
+                        parts: [{ text: `${contextText}\n\nคำถามของผู้ใช้: ${question}` }]
+                    }]
+                };
+
+                const modelId = getActiveModelId();
+                const apiKey = getActiveApiKey();
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${apiKey}`;
+
+                const res = await fetchWithBackoff(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                const answer = json?.candidates?.[0]?.content?.parts?.[0]?.text || 'ไม่สามารถตอบคำถามได้ในขณะนี้';
+
+                currentNote.qaHistory[currentNote.qaHistory.length - 1] = { role: 'assistant', text: answer };
+                await dbPutNote(currentNote);
+            } catch (err) {
+                currentNote.qaHistory[currentNote.qaHistory.length - 1] = {
+                    role: 'assistant',
+                    text: `เกิดข้อผิดพลาด: ${err.message}`
+                };
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'ถาม';
+                renderAskChatList();
+            }
+        }
+
+        function formatAnswerWithTimestampButtons(text) {
+            const escaped = escapeHtml(text || '').replace(/\n/g, '<br>');
+            // Match [MM:SS] or [H:MM:SS]
+            return escaped.replace(/\[(\d{1,2}:\d{2}(?::\d{2})?)\]/g, (_, ts) => {
+                const sec = parseTimestampToSeconds(ts);
+                return renderTimestampBadge(ts, sec);
+            });
+        }
+
+        function renderAskChatList() {
+            const container = document.getElementById('askChatList');
+            const history = currentNote?.qaHistory || [];
+
+            if (history.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 rounded-2xl bg-paper-card dark:bg-graphite-card border border-dashed border-paper-border dark:border-graphite-border">
+                        <p class="font-mono text-xs text-paper-muted dark:text-graphite-muted">ลองเลือกคำถามด่วนด้านบน หรือพิมพ์ถามสิ่งที่คุณจำได้บางส่วน</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            history.forEach(msg => {
+                const div = document.createElement('div');
+                if (msg.role === 'user') {
+                    div.className = 'flex justify-end';
+                    div.innerHTML = `<div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-tr-sm bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg text-xs font-medium leading-relaxed">${escapeHtml(msg.text)}</div>`;
+                } else {
+                    div.className = 'flex justify-start';
+                    div.innerHTML = `<div class="max-w-[92%] px-4 py-3 rounded-2xl rounded-tl-sm bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-sm leading-relaxed ${msg.loading ? 'opacity-60 font-mono text-xs' : ''}">${msg.loading ? escapeHtml(msg.text) : formatAnswerWithTimestampButtons(msg.text)}</div>`;
+                }
+                container.appendChild(div);
+            });
+        }
+
+        // =====================================================================
+        // 11. POWER TOOLS: FIND & REPLACE, RE-SUMMARIZE, EXPORT TEMPLATES
+        // =====================================================================
+        function openFindReplaceModal() {
+            document.getElementById('findWordInput').value = '';
+            document.getElementById('replaceWordInput').value = '';
+            document.getElementById('findReplaceModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('findWordInput').focus(), 50);
+        }
+
+        function closeFindReplaceModal() {
+            document.getElementById('findReplaceModal').classList.add('hidden');
+        }
+
+        async function confirmFindReplace() {
+            if (!currentNote) return;
+            const findStr = document.getElementById('findWordInput').value;
+            const replaceStr = document.getElementById('replaceWordInput').value;
+            if (!findStr) {
+                showToast('กรุณาระบุคำที่ต้องการค้นหา', 'error');
+                return;
+            }
+
+            const regex = new RegExp(findStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+            let count = 0;
+            const rep = (s) => {
+                if (typeof s !== 'string') return s;
+                const matches = s.match(regex);
+                if (matches) count += matches.length;
+                return s.replace(regex, replaceStr);
+            };
+
+            currentNote.title = rep(currentNote.title);
+            const d = currentNote.summaryData;
+            if (d) {
+                d.tldr = rep(d.tldr);
+                (d.keyTakeaways || []).forEach(k => { k.title = rep(k.title); k.insight = rep(k.insight); });
+                (d.speakerBreakdown || []).forEach(sp => { sp.points = (sp.points || []).map(rep); });
+                (d.decisions || []).forEach(dec => { dec.text = rep(dec.text); });
+                (d.actionItems || []).forEach(a => { a.task = rep(a.task); a.owner = rep(a.owner); a.deadline = rep(a.deadline); });
+                (d.transcript || []).forEach(t => { t.text = rep(t.text); });
+            }
+
+            await dbPutNote(currentNote);
+            renderWorkspaceContent();
+            closeFindReplaceModal();
+            showToast(count > 0 ? `แทนที่ทั้งหมด ${count} จุดเรียบร้อยแล้ว` : 'ไม่พบคำที่ต้องการค้นหา', count > 0 ? 'success' : 'info');
+        }
+
+        function openResummarizeModal() {
+            document.getElementById('resummarizeModal').classList.remove('hidden');
+        }
+
+        function closeResummarizeModal() {
+            document.getElementById('resummarizeModal').classList.add('hidden');
+        }
+
+        async function runResummarize(newTemplateKey) {
+            closeResummarizeModal();
+            if (!currentNote) return;
+
+            const transcript = currentNote.summaryData?.transcript || [];
+            if (transcript.length === 0) {
+                showToast('ไม่พบบทสนทนาสำหรับสรุปใหม่', 'error');
+                return;
+            }
+
+            const modelId = getActiveModelId();
+            const apiKey = getActiveApiKey();
+            resetProcessingUI(`RE-SUMMARIZE // ${TEMPLATES[newTemplateKey].label}`, modelId);
+            setProcessingStep(2);
+            document.getElementById('viewProcessing').classList.remove('hidden');
+
+            try {
+                const transcriptText = transcript
+                    .map(t => `[${t.timestamp || formatDuration(t.seconds)}] ${getSpeakerDisplayName(t.speaker)}: ${t.text}`)
+                    .join('\n');
+
+                const payload = {
+                    systemInstruction: { parts: [{ text: buildSystemPrompt(newTemplateKey, currentNote.glossary || '') }] },
+                    contents: [{
+                        role: 'user',
+                        parts: [{ text: `จากบทสนทนาต่อไปนี้ ให้สรุปใจความสำคัญใหม่ทั้ง 5 Section ตามโหมดที่กำหนด พร้อมแนบเวลาอ้างอิง [MM:SS] ให้ครบ:\n\n${transcriptText}` }]
+                    }],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        responseSchema: buildSummarySchema(false)
+                    }
+                };
+
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${apiKey}`;
+                const res = await fetchWithBackoff(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                setProcessingStep(3);
+                const json = await res.json();
+                const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error('ไม่ได้รับผลลัพธ์จาก AI');
+                const parsed = JSON.parse(rawText);
+
+                currentNote.template = newTemplateKey;
+                currentNote.title = parsed.title || currentNote.title;
+                currentNote.summaryData = {
+                    ...parsed,
+                    transcript: transcript // Keep original transcript intact
+                };
+                currentNote.actionStates = (parsed.actionItems || []).map(() => false);
+
+                await dbPutNote(currentNote);
+                renderWorkspaceContent();
+                switchWorkspaceTab('brief');
+                showToast(`สรุปใหม่ในโหมด "${TEMPLATES[newTemplateKey].label}" เรียบร้อยแล้ว`, 'success');
+            } catch (err) {
+                showToast(`สรุปใหม่ไม่สำเร็จ: ${err.message}`, 'error');
+            } finally {
+                document.getElementById('viewProcessing').classList.add('hidden');
+            }
+        }
+
+        function openExportModal() {
+            selectExportFormat('line');
+            document.getElementById('exportModal').classList.remove('hidden');
+        }
+
+        function closeExportModal() {
+            document.getElementById('exportModal').classList.add('hidden');
+        }
+
+        function selectExportFormat(fmt) {
+            activeExportFormat = fmt;
+            document.querySelectorAll('.exp-tab-btn').forEach(btn => {
+                const active = btn.dataset.exp === fmt;
+                btn.className = active
+                    ? 'exp-tab-btn py-1.5 rounded-lg text-[11px] font-semibold bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg'
+                    : 'exp-tab-btn py-1.5 rounded-lg text-[11px] font-medium text-paper-muted dark:text-graphite-muted';
+            });
+            document.getElementById('exportPreviewText').value = buildExportText(fmt);
+        }
+
+        function buildExportText(fmt) {
+            if (!currentNote) return '';
+            const d = currentNote.summaryData || {};
+            const tpl = TEMPLATES[currentNote.template] || TEMPLATES.meeting;
+            const dateStr = new Date(currentNote.createdAt).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+
+            if (fmt === 'line') {
+                let txt = `📌 ${currentNote.title}\n🗓 ${dateStr} (${tpl.label})\n\n`;
+                txt += `▸ สรุปสั้นๆ:\n${d.tldr || '-'}\n\n`;
+                if (d.keyTakeaways?.length) {
+                    txt += `▸ ประเด็นสำคัญ:\n`;
+                    d.keyTakeaways.forEach(k => { txt += `• ${k.title}: ${k.insight}\n`; });
+                    txt += `\n`;
+                }
+                if (d.decisions?.length) {
+                    txt += `✅ มติที่ตกลงกัน:\n`;
+                    d.decisions.forEach(dec => { txt += `• ${dec.text}\n`; });
+                    txt += `\n`;
+                }
+                if (d.actionItems?.length) {
+                    txt += `📋 สิ่งที่ต้องทำต่อ:\n`;
+                    d.actionItems.forEach((a, i) => {
+                        const mark = currentNote.actionStates?.[i] ? '☑' : '☐';
+                        const meta = [a.owner, a.deadline].filter(Boolean).join(' / ');
+                        txt += `${mark} ${a.task}${meta ? ` (${meta})` : ''}\n`;
+                    });
+                }
+                return txt.trim();
+            }
+
+            if (fmt === 'markdown') {
+                let md = `# ${currentNote.title}\n`;
+                md += `> **โหมด:** ${tpl.label} | **วันที่:** ${dateStr} | **ความยาว:** ${formatDuration(currentNote.durationSeconds)}\n\n`;
+                md += `## 01 // TL;DR\n${d.tldr || '-'}\n\n`;
+                if (d.keyTakeaways?.length) {
+                    md += `## 02 // Key Takeaways\n`;
+                    d.keyTakeaways.forEach(k => { md += `- **${k.title}**: ${k.insight} \`[${k.timestamp}]\`\n`; });
+                    md += `\n`;
+                }
+                if (d.speakerBreakdown?.length) {
+                    md += `## 03 // Speaker Breakdown\n`;
+                    d.speakerBreakdown.forEach(s => {
+                        md += `### ${getSpeakerDisplayName(s.speaker)}\n`;
+                        (s.points || []).forEach(p => { md += `- ${p}\n`; });
+                    });
+                    md += `\n`;
+                }
+                if (d.decisions?.length) {
+                    md += `## 04 // Decisions Made\n`;
+                    d.decisions.forEach(dec => { md += `- ${dec.text} \`[${dec.timestamp}]\`\n`; });
+                    md += `\n`;
+                }
+                if (d.actionItems?.length) {
+                    md += `## 05 // Action Items\n`;
+                    d.actionItems.forEach((a, i) => {
+                        const mark = currentNote.actionStates?.[i] ? '[x]' : '[ ]';
+                        const meta = [a.owner, a.deadline].filter(Boolean).join(' • ');
+                        md += `- ${mark} ${a.task}${meta ? ` (${meta})` : ''} \`[${a.timestamp}]\`\n`;
+                    });
+                }
+                return md.trim();
+            }
+
+            // Formal Meeting Minutes
+            let f = `บันทึกสรุปการประชุม\n`;
+            f += `เรื่อง: ${currentNote.title}\n`;
+            f += `วันและเวลา: ${dateStr} (ความยาว ${formatDuration(currentNote.durationSeconds)})\n`;
+            f += `ผู้เข้าร่วม: ${(d.speakerBreakdown || []).map(s => getSpeakerDisplayName(s.speaker)).join(', ') || '-'}\n`;
+            f += `----------------------------------------\n\n`;
+            f += `1. บทสรุปผู้บริหาร\n${d.tldr || '-'}\n\n`;
+            if (d.keyTakeaways?.length) {
+                f += `2. สาระสำคัญจากการหารือ\n`;
+                d.keyTakeaways.forEach((k, i) => { f += `   2.${i + 1} ${k.title} — ${k.insight}\n`; });
+                f += `\n`;
+            }
+            if (d.decisions?.length) {
+                f += `3. มติที่ประชุม\n`;
+                d.decisions.forEach((dec, i) => { f += `   3.${i + 1} ${dec.text}\n`; });
+                f += `\n`;
+            }
+            if (d.actionItems?.length) {
+                f += `4. แผนการดำเนินงานต่อ (Action Items)\n`;
+                d.actionItems.forEach((a, i) => {
+                    f += `   4.${i + 1} ${a.task} | ผู้รับผิดชอบ: ${a.owner || '-'} | กำหนดส่ง: ${a.deadline || '-'}\n`;
+                });
+            }
+            return f.trim();
+        }
+
+        function copyExportPreview() {
+            copyTextFallback(document.getElementById('exportPreviewText').value);
+        }
+
+        async function shareExportPreview() {
+            const text = document.getElementById('exportPreviewText').value;
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: currentNote.title, text });
+                    return;
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                }
+            }
+            copyTextFallback(text);
+        }
+
+        // =====================================================================
+        // 12. AUDIO PLAYER & DOWNLOAD
+        // =====================================================================
+        function setupAudioPlayerListeners() {
+            const audioEl = document.getElementById('wsAudioEl');
+            const seekBar = document.getElementById('playerSeekBar');
+
+            audioEl.addEventListener('loadedmetadata', () => {
+                if (isFinite(audioEl.duration)) {
+                    seekBar.max = audioEl.duration;
+                    document.getElementById('playerTotTime').textContent = formatDuration(audioEl.duration);
+                }
+            });
+
+            audioEl.addEventListener('timeupdate', () => {
+                const cur = audioEl.currentTime;
+                document.getElementById('playerCurTime').textContent = formatDuration(cur);
+                if (isFinite(audioEl.duration)) {
+                    seekBar.max = audioEl.duration;
+                    seekBar.value = cur;
+                }
+                highlightActiveTranscriptLine(cur);
+            });
+
+            audioEl.addEventListener('play', () => updatePlayPauseIcon(true));
+            audioEl.addEventListener('pause', () => updatePlayPauseIcon(false));
+            audioEl.addEventListener('ended', () => updatePlayPauseIcon(false));
+        }
+
+        function toggleAudioPlay() {
+            const audioEl = document.getElementById('wsAudioEl');
+            if (!audioEl.src) return;
+            if (audioEl.paused) audioEl.play().catch(() => {});
+            else audioEl.pause();
+        }
+
+        function updatePlayPauseIcon(playing) {
+            const icon = document.getElementById('playPauseIcon');
+            icon.setAttribute('data-lucide', playing ? 'pause' : 'play');
+            icon.classList.toggle('ml-0.5', !playing);
+            lucide.createIcons();
+        }
+
+        function seekAudio(val) {
+            document.getElementById('wsAudioEl').currentTime = parseFloat(val) || 0;
+        }
+
+        function skipAudio(delta) {
+            const audioEl = document.getElementById('wsAudioEl');
+            if (!audioEl.src) return;
+            audioEl.currentTime = Math.max(0, Math.min(audioEl.duration || 0, audioEl.currentTime + delta));
+        }
+
+        function cyclePlaybackSpeed() {
+            speedIndex = (speedIndex + 1) % PLAYBACK_SPEEDS.length;
+            const rate = PLAYBACK_SPEEDS[speedIndex];
+            document.getElementById('wsAudioEl').playbackRate = rate;
+            document.getElementById('btnSpeedCycle').textContent = `${rate}x`;
+        }
+
+        function jumpToTimestamp(seconds, lineIdx) {
+            const audioEl = document.getElementById('wsAudioEl');
+            if (audioEl.src) {
+                audioEl.currentTime = seconds;
+                audioEl.play().catch(() => {});
+            }
+            highlightActiveTranscriptLine(seconds, lineIdx);
+        }
+
+        function highlightActiveTranscriptLine(currentTime, forcedIdx = null) {
+            const transcript = currentNote?.summaryData?.transcript;
+            if (!transcript) return;
+            let activeIdx = forcedIdx;
+
+            if (activeIdx === null) {
+                for (let i = transcript.length - 1; i >= 0; i--) {
+                    if (currentTime >= (transcript[i].seconds || 0)) {
+                        activeIdx = i;
+                        break;
+                    }
+                }
+            }
+
+            document.querySelectorAll('.tr-line').forEach((el, idx) => {
+                if (idx === activeIdx) {
+                    el.classList.add('border-vermilion', 'dark:border-vermilion-dark', 'ring-1', 'ring-vermilion', 'dark:ring-vermilion-dark');
+                } else {
+                    el.classList.remove('border-vermilion', 'dark:border-vermilion-dark', 'ring-1', 'ring-vermilion', 'dark:ring-vermilion-dark');
+                }
+            });
+        }
+
+        async function downloadCurrentAudio() {
+            const playable = await getPlayableAudioForNote(currentNote);
+            if (!playable?.blob) {
+                showToast('ไม่พบไฟล์เสียงสำหรับดาวน์โหลด', 'error');
+                return;
+            }
+            const mime = currentNote.audioMimeType || '';
+            const ext = mime.includes('webm') ? 'webm' : 'm4a';
+            const safeTitle = (currentNote.title || 'mono_brief').replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_\- ]/g, '').trim() || 'mono_brief';
+            const url = URL.createObjectURL(playable.blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${safeTitle}.${ext}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('เริ่มดาวน์โหลดไฟล์เสียงแล้ว', 'success');
+        }
+
+        // =====================================================================
+        // 13. SETTINGS, RENAME, EDIT TITLE & CONFIRM MODALS
+        // =====================================================================
+        function openSettingsModal() {
+            document.getElementById('apiKeyInput').value = localStorage.getItem(LS_API_KEY) || '';
+            document.getElementById('modelIdInput').value = getActiveModelId();
+            updateThemeButtonsUI();
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function pickModelChip(modelName) {
+            document.getElementById('modelIdInput').value = modelName;
+        }
+
+        function saveSettings() {
+            const key = document.getElementById('apiKeyInput').value.trim();
+            const model = document.getElementById('modelIdInput').value.trim() || DEFAULT_MODEL_ID;
+            if (key) localStorage.setItem(LS_API_KEY, key);
+            else localStorage.removeItem(LS_API_KEY);
+            localStorage.setItem(LS_MODEL_ID, model);
+            updateActiveModelTag();
+            closeSettingsModal();
+            showToast(`บันทึกการตั้งค่าแล้ว (${model})`, 'success');
+        }
+
+        function requestClearAllData() {
+            closeSettingsModal();
+            openConfirmModal(
+                'ล้างข้อมูลทั้งหมด?',
+                'ประวัติการบันทึก ไฟล์เสียง และข้อความสรุปทั้งหมดในเครื่องจะถูกลบถาวร (API Key และ Model ID จะยังคงอยู่)',
+                async () => {
+                    await dbClearAll();
+                    await refreshHistoryList();
+                    showToast('ล้างข้อมูลทั้งหมดเรียบร้อยแล้ว', 'info');
+                }
+            );
+        }
+
+        function openRenameSpeakerModal(speakerId) {
+            editingSpeakerId = speakerId;
+            const input = document.getElementById('renameSpeakerInput');
+            input.value = getSpeakerDisplayName(speakerId);
+            document.getElementById('renameSpeakerModal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 60);
+        }
+
+        function closeRenameSpeakerModal() {
+            document.getElementById('renameSpeakerModal').classList.add('hidden');
+            editingSpeakerId = null;
+        }
+
+        async function confirmRenameSpeaker() {
+            const newName = document.getElementById('renameSpeakerInput').value.trim();
+            if (newName && editingSpeakerId && currentNote) {
+                currentNote.speakerMap[editingSpeakerId] = newName;
+                await dbPutNote(currentNote);
+                renderWorkspaceContent();
+                showToast(`เปลี่ยนชื่อเป็น "${newName}" แล้ว`, 'success');
+            }
+            closeRenameSpeakerModal();
+        }
+
+        function openEditTitleModal() {
+            if (!currentNote) return;
+            const input = document.getElementById('editTitleInput');
+            input.value = currentNote.title;
+            document.getElementById('editTitleModal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 60);
+        }
+
+        function closeEditTitleModal() {
+            document.getElementById('editTitleModal').classList.add('hidden');
+        }
+
+        async function confirmEditTitle() {
+            const newTitle = document.getElementById('editTitleInput').value.trim();
+            if (newTitle && currentNote) {
+                currentNote.title = newTitle;
+                await dbPutNote(currentNote);
+                renderWorkspaceContent();
+                showToast('อัปเดตหัวข้อแล้ว', 'success');
+            }
+            closeEditTitleModal();
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalMessage').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirmModalActionBtn').onclick = async () => {
+                const cb = confirmCallback;
+                closeConfirmModal();
+                if (cb) await cb();
+            };
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        // =====================================================================
+        // 14. UTILITIES & TOAST
+        // =====================================================================
+        function copyTextFallback(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('คัดลอกลงคลิปบอร์ดแล้ว', 'success');
+            } catch {
+                showToast('ไม่สามารถคัดลอกได้', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function parseTimestampToSeconds(ts) {
+            if (!ts) return 0;
+            const parts = String(ts).split(':').map(Number);
+            if (parts.some(isNaN)) return 0;
+            if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+            if (parts.length === 2) return parts[0] * 60 + parts[1];
+            return parts[0] || 0;
+        }
+
+        function formatTimerHMS(sec) {
+            const s = Math.max(0, Math.floor(sec || 0));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const r = s % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        }
+
+        function formatDuration(sec) {
+            const s = Math.max(0, Math.floor(sec || 0));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const r = s % 60;
+            if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+            return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeAttr(str) {
+            return String(str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const palette = {
+                info: 'bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg',
+                success: 'bg-sage text-white',
+                error: 'bg-vermilion dark:bg-vermilion-dark text-white'
+            };
+            toast.className = `${palette[type] || palette.info} px-4 py-3 rounded-xl shadow-lg text-xs font-medium leading-snug text-center transition-all duration-200 opacity-0 -translate-y-2`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 250);
+            }, 3800);
+        }
+    </script>
+</body>
+</html>
