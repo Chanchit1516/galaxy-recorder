@@ -221,6 +221,25 @@
                 </div>
             </div>
 
+            <!-- Token-Saver Summary-Only Toggle -->
+            <label for="summaryOnlyToggle" class="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-paper-card dark:bg-graphite-card rounded-xl border border-paper-border dark:border-graphite-border cursor-pointer select-none">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <i data-lucide="zap" class="w-3.5 h-3.5 text-sage shrink-0"></i>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-semibold">สรุปอย่างเดียว (ไม่ถอดคำพูดทั้งหมด)</span>
+                            <span id="summaryOnlyBadge" class="hidden px-1.5 py-0.5 rounded bg-sage/15 text-sage font-mono text-[9px] font-bold">SAVE ~85%</span>
+                        </div>
+                        <p class="text-[10px] text-paper-muted dark:text-graphite-muted truncate">ประหยัด Token สูงสุด — คง 5 หัวข้อสรุป + เวลาอ้างอิงไว้ครบ</p>
+                    </div>
+                </div>
+                <div class="relative shrink-0">
+                    <input type="checkbox" id="summaryOnlyToggle" onchange="toggleSummaryOnlyMode(this.checked)" class="sr-only peer">
+                    <div class="w-9 h-5 rounded-full bg-paper-border dark:bg-graphite-border peer-checked:bg-sage transition-colors"></div>
+                    <div class="w-3.5 h-3.5 rounded-full bg-white shadow-sm absolute top-[3px] left-[3px] peer-checked:translate-x-4 transition-transform"></div>
+                </div>
+            </label>
+
             <!-- Hardware Recorder Deck Card -->
             <section class="bg-paper-card dark:bg-graphite-card rounded-2xl border border-paper-border dark:border-graphite-border overflow-hidden">
                 <!-- Deck Status Strip -->
@@ -442,6 +461,10 @@
                     <!-- Re-summarize -->
                     <button onclick="openResummarizeModal()" class="p-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-paper-ink dark:text-graphite-ink active:scale-95 transition" title="สรุปใหม่ด้วยโหมดอื่น">
                         <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <!-- Share Link -->
+                    <button onclick="shareCurrentNoteLink()" class="p-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-paper-ink dark:text-graphite-ink hover:border-sage active:scale-95 transition" title="แชร์ลิงก์สรุปให้เพื่อน">
+                        <i data-lucide="link" class="w-3.5 h-3.5"></i>
                     </button>
                     <!-- Export Templates -->
                     <button onclick="openExportModal()" class="px-2.5 py-1.5 rounded-lg bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg text-xs font-semibold flex items-center gap-1 active:scale-95 transition" title="ส่งต่อ / คัดลอก">
@@ -684,6 +707,22 @@
                 </div>
             </div>
 
+            <!-- Thinking Level Setting -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <label class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">THINKING LEVEL</label>
+                    <span class="text-[10px] text-sage font-mono font-semibold">แนะนำ: low</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" onclick="selectThinkingLevel('low')" data-think-btn="low" class="think-btn py-2 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border">low (ประหยัด)</button>
+                    <button type="button" onclick="selectThinkingLevel('medium')" data-think-btn="medium" class="think-btn py-2 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border">medium</button>
+                    <button type="button" onclick="selectThinkingLevel('high')" data-think-btn="high" class="think-btn py-2 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border">high</button>
+                </div>
+                <p class="text-[11px] text-paper-muted dark:text-graphite-muted leading-relaxed">
+                    กำหนดระดับการคิดของ AI (<code class="font-mono">low</code> ลดค่า Output/Thinking Token ได้มากโดยความแม่นยำในการสรุปยังใกล้เคียงเดิม)
+                </p>
+            </div>
+
             <!-- BYOK Gemini API Key -->
             <div class="space-y-2">
                 <label for="apiKeyInput" class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">GEMINI API KEY (BYOK)</label>
@@ -772,9 +811,13 @@
                     <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                     <span>คัดลอก</span>
                 </button>
+                <button onclick="shareCurrentNoteLink()" class="flex-1 py-2.5 rounded-xl bg-sage text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                    <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                    <span>แชร์ลิงก์</span>
+                </button>
                 <button onclick="shareExportPreview()" class="flex-1 py-2.5 rounded-xl bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
                     <i data-lucide="share" class="w-3.5 h-3.5"></i>
-                    <span>แชร์ทันที</span>
+                    <span>แชร์ข้อความ</span>
                 </button>
             </div>
         </div>
@@ -827,8 +870,11 @@
         const LS_API_KEY = 'mono_brief_api_key';
         const LS_MODEL_ID = 'mono_brief_model_id';
         const LS_THEME = 'mono_brief_theme';
+        const LS_SUMMARY_ONLY = 'mono_brief_summary_only';
+        const LS_THINKING_LEVEL = 'mono_brief_thinking_level';
         const LS_FALLBACK_NOTES = 'mono_brief_notes_fallback_v2';
         const DEFAULT_MODEL_ID = 'gemini-3.5-flash-lite';
+        const DEFAULT_THINKING_LEVEL = 'low';
         const INLINE_THRESHOLD_BYTES = 15 * 1024 * 1024; // 15 MB
         const CHUNK_SIZE_BYTES = 8 * 1024 * 1024;        // 8 MB chunks
         const MAX_IDB_AUDIO_BYTES = 30 * 1024 * 1024;    // 30 MB ArrayBuffer limit in IDB
@@ -912,6 +958,7 @@
         // =====================================================================
         window.addEventListener('DOMContentLoaded', async () => {
             applyTheme(localStorage.getItem(LS_THEME) || 'light');
+            syncSummaryOnlyUI();
             updateActiveModelTag();
             if (typeof navigator.mediaDevices?.getDisplayMedia !== 'function') {
                 const sel = document.getElementById('recordSourceSelector');
@@ -924,6 +971,11 @@
 
             await initIndexedDB();
             await refreshHistoryList();
+            await handleIncomingShareHash();
+
+            window.addEventListener('hashchange', () => {
+                handleIncomingShareHash();
+            });
 
             window.addEventListener('resize', () => {
                 resizeVuCanvas();
@@ -969,6 +1021,23 @@
             });
         }
 
+        function isSummaryOnlyMode() {
+            return localStorage.getItem(LS_SUMMARY_ONLY) === '1';
+        }
+
+        function toggleSummaryOnlyMode(enabled) {
+            localStorage.setItem(LS_SUMMARY_ONLY, enabled ? '1' : '0');
+            syncSummaryOnlyUI();
+        }
+
+        function syncSummaryOnlyUI() {
+            const enabled = isSummaryOnlyMode();
+            const toggle = document.getElementById('summaryOnlyToggle');
+            const badge = document.getElementById('summaryOnlyBadge');
+            if (toggle) toggle.checked = enabled;
+            if (badge) badge.classList.toggle('hidden', !enabled);
+        }
+
         function getActiveModelId() {
             return (localStorage.getItem(LS_MODEL_ID) || DEFAULT_MODEL_ID).trim() || DEFAULT_MODEL_ID;
         }
@@ -977,9 +1046,171 @@
             return (localStorage.getItem(LS_API_KEY) || '').trim();
         }
 
+        function getActiveThinkingLevel() {
+            const val = (localStorage.getItem(LS_THINKING_LEVEL) || DEFAULT_THINKING_LEVEL).toLowerCase();
+            return (val === 'low' || val === 'medium' || val === 'high') ? val : DEFAULT_THINKING_LEVEL;
+        }
+
+        let pendingThinkingLevel = DEFAULT_THINKING_LEVEL;
+
+        function selectThinkingLevel(level) {
+            pendingThinkingLevel = (level === 'low' || level === 'medium' || level === 'high') ? level : DEFAULT_THINKING_LEVEL;
+            updateThinkingButtonsUI();
+        }
+
+        function updateThinkingButtonsUI() {
+            document.querySelectorAll('.think-btn').forEach(btn => {
+                const active = btn.dataset.thinkBtn === pendingThinkingLevel;
+                btn.className = active
+                    ? 'think-btn py-2 rounded-xl text-xs font-semibold bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg border border-paper-ink dark:border-graphite-ink'
+                    : 'think-btn py-2 rounded-xl text-xs font-semibold border border-paper-border dark:border-graphite-border text-paper-muted dark:text-graphite-muted';
+            });
+        }
+
+        function buildThinkingConfig(modelId) {
+            const level = getActiveThinkingLevel();
+            if ((modelId || '').toLowerCase().includes('2.5')) {
+                const budget = level === 'low' ? 1024 : level === 'medium' ? 4096 : 8192;
+                return { thinkingBudget: budget };
+            }
+            return { thinkingLevel: level };
+        }
+
         function updateActiveModelTag() {
             const el = document.getElementById('activeModelTag');
-            if (el) el.textContent = getActiveModelId();
+            if (el) el.textContent = `${getActiveModelId()} · ${getActiveThinkingLevel()}`;
+        }
+
+        function uint8ToBase64Url(bytes) {
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function base64UrlToUint8(str) {
+            let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+            while (b64.length % 4) b64 += '=';
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return bytes;
+        }
+
+        async function encodeSharePayload(obj) {
+            const jsonBytes = new TextEncoder().encode(JSON.stringify(obj));
+            if (typeof CompressionStream !== 'undefined') {
+                try {
+                    const cs = new CompressionStream('deflate-raw');
+                    const writer = cs.writable.getWriter();
+                    writer.write(jsonBytes);
+                    writer.close();
+                    const buf = await new Response(cs.readable).arrayBuffer();
+                    return 'z.' + uint8ToBase64Url(new Uint8Array(buf));
+                } catch {}
+            }
+            return 'u.' + uint8ToBase64Url(jsonBytes);
+        }
+
+        async function decodeSharePayload(encoded) {
+            let raw = encoded;
+            let compressed = false;
+            if (raw.startsWith('z.')) {
+                compressed = true;
+                raw = raw.slice(2);
+            } else if (raw.startsWith('u.')) {
+                raw = raw.slice(2);
+            }
+            const bytes = base64UrlToUint8(raw);
+            if (compressed && typeof DecompressionStream !== 'undefined') {
+                const ds = new DecompressionStream('deflate-raw');
+                const writer = ds.writable.getWriter();
+                writer.write(bytes);
+                writer.close();
+                const buf = await new Response(ds.readable).arrayBuffer();
+                return JSON.parse(new TextDecoder().decode(buf));
+            }
+            return JSON.parse(new TextDecoder().decode(bytes));
+        }
+
+        async function shareCurrentNoteLink() {
+            if (!currentNote || !currentNote.summaryData) {
+                showToast('ไม่มีข้อมูลสรุปสำหรับแชร์', 'error');
+                return;
+            }
+            try {
+                const payload = {
+                    v: 1,
+                    id: currentNote.id,
+                    title: currentNote.title,
+                    createdAt: currentNote.createdAt || Date.now(),
+                    durationSeconds: currentNote.durationSeconds || 0,
+                    template: currentNote.template || 'meeting',
+                    glossary: currentNote.glossary || '',
+                    summaryData: currentNote.summaryData,
+                    speakerMap: currentNote.speakerMap || {},
+                    actionStates: currentNote.actionStates || []
+                };
+                const encoded = await encodeSharePayload(payload);
+                const shareUrl = `${window.location.origin}${window.location.pathname}#share=${encoded}`;
+
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(shareUrl);
+                    showToast('คัดลอกลิงก์แชร์แล้ว! ส่งให้เพื่อนเปิดดูในเว็บได้เลย', 'success');
+                } else if (navigator.share) {
+                    await navigator.share({ title: currentNote.title, url: shareUrl });
+                } else {
+                    window.prompt('คัดลอกลิงก์นี้ส่งให้เพื่อน:', shareUrl);
+                }
+            } catch (err) {
+                console.error('Share link error:', err);
+                showToast('สร้างลิงก์แชร์ไม่สำเร็จ', 'error');
+            }
+        }
+
+        async function handleIncomingShareHash() {
+            const hash = window.location.hash || '';
+            if (!hash.startsWith('#share=')) return;
+            const encoded = hash.slice('#share='.length).trim();
+            if (!encoded) return;
+
+            try {
+                const data = await decodeSharePayload(encoded);
+                if (!data || !data.summaryData) throw new Error('Invalid share data');
+
+                const noteId = data.id || ('shared_' + Date.now());
+                const sharedNote = {
+                    id: noteId,
+                    title: data.title || 'บันทึกที่แชร์มา',
+                    createdAt: data.createdAt || Date.now(),
+                    durationSeconds: data.durationSeconds || 0,
+                    template: data.template || 'meeting',
+                    glossary: data.glossary || '',
+                    audioBuffer: null,
+                    audioMimeType: '',
+                    audioFileName: '',
+                    audioStoredInOPFS: false,
+                    fileUri: null,
+                    fileUriExpiresAt: null,
+                    summaryData: data.summaryData,
+                    speakerMap: data.speakerMap || {},
+                    actionStates: Array.isArray(data.actionStates)
+                        ? data.actionStates
+                        : (data.summaryData.actionItems || []).map(() => false),
+                    qaHistory: [],
+                    sharedFromLink: true
+                };
+
+                allNotesCache = [sharedNote, ...allNotesCache.filter(n => n.id !== noteId)];
+                await dbPutNote(sharedNote).catch(() => {});
+                await refreshHistoryList().catch(() => {});
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+                await openWorkspace(sharedNote.id);
+                showToast('เปิดบันทึกสรุปที่แชร์มาแล้ว (บันทึกลงประวัติในเครื่องให้เรียบร้อย)', 'success');
+            } catch (err) {
+                console.error('Failed to open shared note:', err);
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+                showToast('ลิงก์แชร์ไม่ถูกต้องหรือข้อมูลไม่สมบูรณ์', 'error');
+            }
         }
 
         // =====================================================================
@@ -2286,27 +2517,50 @@ ${tpl.instruction}${glossaryBlock}
 
                 setProcessingStep(2);
 
+                const summaryOnly = isSummaryOnlyMode();
+                const userTaskPrompt = summaryOnly
+                    ? 'ฟังเสียง แยกผู้พูด และสรุปใจความสำคัญ 5 Section แบบมีหลักฐานเวลา [MM:SS] ตาม JSON Schema ที่กำหนด (สรุปอย่างเดียว ไม่ต้องถอดคำพูดทั้งหมด)'
+                    : 'ถอดเสียง แยกผู้พูด พร้อมระบุเวลา และสรุปใจความสำคัญ 5 Section แบบมีหลักฐานเวลา [MM:SS] ตาม JSON Schema ที่กำหนด';
+
+                const thinkingCfg = buildThinkingConfig(modelId);
                 const payload = {
                     systemInstruction: { parts: [{ text: buildSystemPrompt(selectedTemplate, glossaryText) }] },
                     contents: [{
                         role: 'user',
                         parts: [
-                            { text: 'ถอดเสียง แยกผู้พูด พร้อมระบุเวลา และสรุปใจความสำคัญ 5 Section แบบมีหลักฐานเวลา [MM:SS] ตาม JSON Schema ที่กำหนด' },
+                            { text: userTaskPrompt },
                             audioPart
                         ]
                     }],
                     generationConfig: {
                         responseMimeType: 'application/json',
-                        responseSchema: buildSummarySchema(true)
+                        responseSchema: buildSummarySchema(!summaryOnly),
+                        thinkingConfig: thinkingCfg
                     }
                 };
 
                 const genUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${apiKey}`;
-                const genRes = await fetchWithBackoff(genUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
+                let genRes;
+                try {
+                    genRes = await fetchWithBackoff(genUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                } catch (thinkErr) {
+                    const msg = String(thinkErr?.message || '');
+                    if (/thinking/i.test(msg)) {
+                        console.warn('Model rejected thinkingConfig, retrying without thinkingConfig:', msg);
+                        delete payload.generationConfig.thinkingConfig;
+                        genRes = await fetchWithBackoff(genUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                    } else {
+                        throw thinkErr;
+                    }
+                }
 
                 setProcessingStep(3);
                 const resultJson = await genRes.json();
@@ -3207,7 +3461,9 @@ ${tpl.instruction}${glossaryBlock}
         function openSettingsModal() {
             document.getElementById('apiKeyInput').value = localStorage.getItem(LS_API_KEY) || '';
             document.getElementById('modelIdInput').value = getActiveModelId();
+            pendingThinkingLevel = getActiveThinkingLevel();
             updateThemeButtonsUI();
+            updateThinkingButtonsUI();
             document.getElementById('settingsModal').classList.remove('hidden');
         }
 
@@ -3225,9 +3481,10 @@ ${tpl.instruction}${glossaryBlock}
             if (key) localStorage.setItem(LS_API_KEY, key);
             else localStorage.removeItem(LS_API_KEY);
             localStorage.setItem(LS_MODEL_ID, model);
+            localStorage.setItem(LS_THINKING_LEVEL, pendingThinkingLevel || DEFAULT_THINKING_LEVEL);
             updateActiveModelTag();
             closeSettingsModal();
-            showToast(`บันทึกการตั้งค่าแล้ว (${model})`, 'success');
+            showToast(`บันทึกการตั้งค่าแล้ว (${model} · ${getActiveThinkingLevel()})`, 'success');
         }
 
         function requestClearAllData() {
