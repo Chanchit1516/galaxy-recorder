@@ -1194,22 +1194,38 @@
         function estimateModelRatesUsdPer1M(modelId) {
             const m = (modelId || '').toLowerCase();
             if (m.includes('flash-lite') || m.includes('lite')) {
-                return { inRate: 0.10, outRate: 0.40 };
+                return { textInRate: 0.10, audioInRate: 0.70, outRate: 0.40 };
             }
             if (m.includes('flash')) {
-                return { inRate: 0.50, outRate: 2.50 };
+                return { textInRate: 0.30, audioInRate: 1.00, outRate: 2.50 };
             }
             // Pro / Hydrogen / Flagship tier estimate
-            return { inRate: 1.25, outRate: 10.00 };
+            return { textInRate: 1.25, audioInRate: 1.25, outRate: 10.00 };
         }
 
-        function computeStageCostUsd(modelId, usageMeta) {
+        function computeStageCostUsd(modelId, usageMeta, isAudioStage = false) {
             if (!usageMeta) return 0;
-            const { inRate, outRate } = estimateModelRatesUsdPer1M(modelId);
+            const { textInRate, audioInRate, outRate } = estimateModelRatesUsdPer1M(modelId);
             const promptTok = usageMeta.promptTokenCount || 0;
+            let audioTok = usageMeta.audioInputTokens || 0;
+            let textTok = usageMeta.textInputTokens || 0;
+
+            if (!audioTok && !textTok && Array.isArray(usageMeta.promptTokensDetails)) {
+                for (const d of usageMeta.promptTokensDetails) {
+                    const mod = String(d?.modality || '').toUpperCase();
+                    const cnt = Number(d?.tokenCount || 0);
+                    if (mod === 'AUDIO') audioTok += cnt;
+                    else textTok += cnt;
+                }
+            }
+            if (!audioTok && !textTok) {
+                if (isAudioStage) audioTok = promptTok;
+                else textTok = promptTok;
+            }
+
             const candTok = usageMeta.candidatesTokenCount || 0;
             const thinkTok = usageMeta.thoughtsTokenCount || 0;
-            return (promptTok / 1e6) * inRate + ((candTok + thinkTok) / 1e6) * outRate;
+            return (textTok / 1e6) * textInRate + (audioTok / 1e6) * audioInRate + ((candTok + thinkTok) / 1e6) * outRate;
         }
 
         function formatCompactTokens(n) {
@@ -2837,55 +2853,81 @@
 
                 const buildWavFromPcm = (chunks, track) => {
                     const codec = (track.codec || '').toLowerCase();
-                    const sampleRate = track.audio?.sample_rate || 48000;
-                    const channels = track.audio?.channel_count || 2;
-                    let totalBytes = 0;
-                    chunks.forEach(c => { totalBytes += c.byteLength; });
-
-                    let bitsPerSample = 16;
-                    if (codec.startsWith('in24')) bitsPerSample = 24;
-                    else if (codec.startsWith('fl32')) bitsPerSample = 32;
-
+                    const srcRate = track.audio?.sample_rate || 48000;
+                    const channels = Math.max(1, track.audio?.channel_count || 2);
                     const isBigEndian = codec.startsWith('twos') || codec.startsWith('in24');
-                    const outChunks = [];
+                    const is24 = codec.startsWith('in24');
+                    const isF32 = codec.startsWith('fl32');
+                    const bytesPerSample = isF32 ? 4 : is24 ? 3 : 2;
+                    const frameBytes = bytesPerSample * channels;
 
-                    // Write 44-byte WAV header (normalize big-endian 16-bit twos -> little-endian 16-bit)
-                    const header = new ArrayBuffer(44);
-                    const dv = new DataView(header);
-                    const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i)); };
-                    const audioFormat = codec.startsWith('fl32') ? 3 : 1;
-                    const blockAlign = channels * (bitsPerSample / 8);
-                    const byteRate = sampleRate * blockAlign;
+                    const targetRate = srcRate > 16000 ? 16000 : srcRate;
+                    const step = srcRate / targetRate;
 
-                    writeStr(0, 'RIFF');
-                    dv.setUint32(4, 36 + totalBytes, true);
-                    writeStr(8, 'WAVE');
-                    writeStr(12, 'fmt ');
-                    dv.setUint32(16, 16, true);
-                    dv.setUint16(20, audioFormat, true);
-                    dv.setUint16(22, channels, true);
-                    dv.setUint32(24, sampleRate, true);
-                    dv.setUint32(28, byteRate, true);
-                    dv.setUint16(32, blockAlign, true);
-                    dv.setUint16(34, bitsPerSample, true);
-                    writeStr(36, 'data');
-                    dv.setUint32(40, totalBytes, true);
-                    outChunks.push(header);
+                    // Decode + downmix to mono + downsample to 16kHz Int16
+                    const monoParts = [];
+                    let totalOutSamples = 0;
+                    let phase = 0;
 
                     for (const c of chunks) {
                         const u8 = new Uint8Array(c.buffer, c.byteOffset, c.byteLength);
-                        if (isBigEndian && bitsPerSample === 16) {
-                            const swapped = new Uint8Array(u8.length);
-                            for (let i = 0; i + 1 < u8.length; i += 2) {
-                                swapped[i] = u8[i + 1];
-                                swapped[i + 1] = u8[i];
+                        const dvChunk = new DataView(c.buffer, c.byteOffset, c.byteLength);
+                        const numFrames = Math.floor(u8.length / frameBytes);
+                        if (numFrames === 0) continue;
+
+                        const estOut = Math.ceil(numFrames / step) + 2;
+                        const outI16 = new Int16Array(estOut);
+                        let outIdx = 0;
+
+                        while (phase < numFrames) {
+                            const f = Math.floor(phase);
+                            let sum = 0;
+                            for (let ch = 0; ch < channels; ch++) {
+                                const off = f * frameBytes + ch * bytesPerSample;
+                                let s = 0;
+                                if (isF32) {
+                                    s = Math.max(-1, Math.min(1, dvChunk.getFloat32(off, !isBigEndian))) * 32767;
+                                } else if (is24) {
+                                    let v = isBigEndian
+                                        ? (u8[off] << 16) | (u8[off + 1] << 8) | u8[off + 2]
+                                        : (u8[off + 2] << 16) | (u8[off + 1] << 8) | u8[off];
+                                    if (v & 0x800000) v |= ~0xFFFFFF;
+                                    s = v >> 8;
+                                } else {
+                                    s = dvChunk.getInt16(off, !isBigEndian);
+                                }
+                                sum += s;
                             }
-                            outChunks.push(swapped);
-                        } else {
-                            outChunks.push(u8);
+                            outI16[outIdx++] = Math.max(-32768, Math.min(32767, Math.round(sum / channels)));
+                            phase += step;
+                        }
+                        phase -= numFrames;
+                        if (outIdx > 0) {
+                            monoParts.push(outI16.subarray(0, outIdx));
+                            totalOutSamples += outIdx;
                         }
                     }
-                    return new Blob(outChunks, { type: 'audio/wav' });
+
+                    const dataBytes = totalOutSamples * 2;
+                    const header = new ArrayBuffer(44);
+                    const dv = new DataView(header);
+                    const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i)); };
+
+                    writeStr(0, 'RIFF');
+                    dv.setUint32(4, 36 + dataBytes, true);
+                    writeStr(8, 'WAVE');
+                    writeStr(12, 'fmt ');
+                    dv.setUint32(16, 16, true);
+                    dv.setUint16(20, 1, true); // PCM
+                    dv.setUint16(22, 1, true); // Mono
+                    dv.setUint32(24, targetRate, true);
+                    dv.setUint32(28, targetRate * 2, true);
+                    dv.setUint16(32, 2, true);
+                    dv.setUint16(34, 16, true);
+                    writeStr(36, 'data');
+                    dv.setUint32(40, dataBytes, true);
+
+                    return new Blob([header, ...monoParts], { type: 'audio/wav' });
                 };
 
                 const pumpNextChunk = async () => {
@@ -3483,11 +3525,27 @@ ${tpl.instruction}${glossaryBlock}
 
         function mergeUsageMetadata(acc, usage) {
             if (!usage) return acc;
-            const target = acc || { promptTokenCount: 0, candidatesTokenCount: 0, thoughtsTokenCount: 0, totalTokenCount: 0 };
+            const target = acc || {
+                promptTokenCount: 0,
+                audioInputTokens: 0,
+                textInputTokens: 0,
+                candidatesTokenCount: 0,
+                thoughtsTokenCount: 0,
+                totalTokenCount: 0
+            };
             target.promptTokenCount += usage.promptTokenCount || 0;
             target.candidatesTokenCount += usage.candidatesTokenCount || 0;
             target.thoughtsTokenCount += usage.thoughtsTokenCount || 0;
             target.totalTokenCount += usage.totalTokenCount || 0;
+
+            if (Array.isArray(usage.promptTokensDetails)) {
+                for (const d of usage.promptTokensDetails) {
+                    const mod = String(d?.modality || '').toUpperCase();
+                    const cnt = Number(d?.tokenCount || 0);
+                    if (mod === 'AUDIO') target.audioInputTokens += cnt;
+                    else target.textInputTokens += cnt;
+                }
+            }
             return target;
         }
 
@@ -3768,16 +3826,20 @@ ${compactTranscript}`;
         }
 
         function buildNoteTokenUsage(stage1Model, stage1Usage, stage2Model, stage2Usage) {
-            const thbRate = (typeof THB_PER_USD === 'number') ? THB_PER_USD : 35;
-            const usd1 = computeStageCostUsd(stage1Model, stage1Usage);
-            const usd2 = computeStageCostUsd(stage2Model, stage2Usage);
+            const thbRate = (typeof THB_PER_USD === 'number') ? THB_PER_USD : 37.5;
+            const usd1 = computeStageCostUsd(stage1Model, stage1Usage, true);
+            const usd2 = computeStageCostUsd(stage2Model, stage2Usage, false);
             const totalUsd = usd1 + usd2;
+            const stage1Thb = Number((usd1 * thbRate).toFixed(2));
+            const stage2Thb = Number((usd2 * thbRate).toFixed(2));
             const estimatedThb = Number((totalUsd * thbRate).toFixed(2));
             return {
                 stage1Model: stage1Usage ? stage1Model : null,
                 stage1: stage1Usage || null,
+                stage1Thb,
                 stage2Model: stage2Usage ? stage2Model : null,
                 stage2: stage2Usage || null,
+                stage2Thb,
                 estimatedUsd: Number(totalUsd.toFixed(4)),
                 estimatedThb
             };
@@ -4174,11 +4236,13 @@ ${compactTranscript}`;
                     usageBadge.classList.add('cursor-pointer', 'hover:opacity-80');
                     usageBadge.title = 'แตะเพื่อดูรายละเอียด Token แยก Stage 1 / Stage 2';
                     usageBadge.onclick = () => {
+                        const s1Cost = Number.isFinite(u.stage1Thb) ? `~฿${u.stage1Thb.toFixed(2)} ` : '';
+                        const s2Cost = Number.isFinite(u.stage2Thb) ? `~฿${u.stage2Thb.toFixed(2)} ` : '';
                         const s1Str = u.stage1
-                            ? `S1 (${shortModelName(u.stage1Model || '')}): In ${formatCompactTokens(u.stage1.promptTokenCount)} / Out ${formatCompactTokens(u.stage1.candidatesTokenCount)}`
+                            ? `S1 (${shortModelName(u.stage1Model || '')}): ${s1Cost}[In ${formatCompactTokens(u.stage1.promptTokenCount)} / Out ${formatCompactTokens(u.stage1.candidatesTokenCount)}]`
                             : '';
                         const s2Str = u.stage2
-                            ? `S2 (${shortModelName(u.stage2Model || '')}): In ${formatCompactTokens(u.stage2.promptTokenCount)} / Out ${formatCompactTokens((u.stage2.candidatesTokenCount || 0) + (u.stage2.thoughtsTokenCount || 0))}`
+                            ? `S2 (${shortModelName(u.stage2Model || '')}): ${s2Cost}[In ${formatCompactTokens(u.stage2.promptTokenCount)} / Out+Think ${formatCompactTokens((u.stage2.candidatesTokenCount || 0) + (u.stage2.thoughtsTokenCount || 0))}]`
                             : '';
                         const parts = [s1Str, s2Str].filter(Boolean).join(' | ');
                         showToast(`${costStr} (${parts})`, 'info');
