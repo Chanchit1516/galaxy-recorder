@@ -240,6 +240,20 @@
 
                 <!-- Precision Meter & Monospace Timer -->
                 <div class="dot-grid px-5 py-6 space-y-5">
+                    <!-- Recording Source Selector (Mic vs MS Teams / System Audio + Mic) -->
+                    <div id="recordSourceSelector" class="flex justify-center">
+                        <div class="inline-flex p-1 rounded-xl bg-paper-bg/90 dark:bg-graphite-bg/90 border border-paper-border dark:border-graphite-border text-xs font-medium">
+                            <button type="button" id="srcBtnMic" onclick="setRecordSource('mic')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg font-semibold transition">
+                                <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+                                <span>ไมโครโฟน</span>
+                            </button>
+                            <button type="button" id="srcBtnMeeting" onclick="setRecordSource('meeting')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-paper-muted dark:text-graphite-muted hover:text-paper-ink dark:hover:text-graphite-ink transition">
+                                <i data-lucide="monitor-speaker" class="w-3.5 h-3.5"></i>
+                                <span>MS Teams + ไมค์</span>
+                            </button>
+                        </div>
+                    </div>
+
                     <div class="text-center">
                         <div id="timerDisplay" class="font-mono text-5xl sm:text-6xl font-semibold tracking-tight tabular-nums leading-none">00:00:00</div>
                         <p id="deckSubHint" class="mt-2 text-xs text-paper-muted dark:text-graphite-muted">แตะปุ่มสีส้มเพื่อเริ่มบันทึก หรือนำเข้าไฟล์เสียงจาก Voice Memos</p>
@@ -825,9 +839,12 @@
         let activeExportFormat = 'line';
 
         // Recording State
+        let recordSource = 'mic'; // 'mic' | 'meeting'
         let mediaRecorder = null;
         let audioChunks = [];
         let audioStream = null;
+        let displayStream = null;
+        let micStream = null;
         let audioContext = null;
         let analyser = null;
         let animFrameId = null;
@@ -847,6 +864,10 @@
         window.addEventListener('DOMContentLoaded', async () => {
             applyTheme(localStorage.getItem(LS_THEME) || 'light');
             updateActiveModelTag();
+            if (typeof navigator.mediaDevices?.getDisplayMedia !== 'function') {
+                const sel = document.getElementById('recordSourceSelector');
+                if (sel) sel.classList.add('hidden');
+            }
             lucide.createIcons();
             resizeVuCanvas();
             drawIdleVuBars();
@@ -1273,6 +1294,28 @@
             document.getElementById('wakeLockLed').classList.add('hidden');
         }
 
+        function setRecordSource(source) {
+            if (isRecording) return;
+            recordSource = source === 'meeting' ? 'meeting' : 'mic';
+
+            const btnMic = document.getElementById('srcBtnMic');
+            const btnMeeting = document.getElementById('srcBtnMeeting');
+            const activeCls = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg font-semibold transition';
+            const idleCls = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-paper-muted dark:text-graphite-muted hover:text-paper-ink dark:hover:text-graphite-ink transition';
+
+            if (btnMic && btnMeeting) {
+                btnMic.className = recordSource === 'mic' ? activeCls : idleCls;
+                btnMeeting.className = recordSource === 'meeting' ? activeCls : idleCls;
+            }
+
+            const subHint = document.getElementById('deckSubHint');
+            if (subHint && !isRecording) {
+                subHint.textContent = recordSource === 'meeting'
+                    ? 'เลือกแท็บ MS Teams (หรือหน้าจอ) แล้วติ๊ก "Share tab/system audio" เพื่ออัดทั้งเสียงทีม + ไมค์คุณ'
+                    : 'แตะปุ่มสีส้มเพื่อเริ่มบันทึก หรือนำเข้าไฟล์เสียงจาก Voice Memos';
+            }
+        }
+
         async function handleMainRecordClick() {
             if (!isRecording) await startRecording();
             else stopRecordingAndProcess();
@@ -1280,9 +1323,70 @@
 
         async function startRecording() {
             try {
-                audioStream = await navigator.mediaDevices.getUserMedia({
-                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-                });
+                let prebuiltAudioCtx = null;
+                let prebuiltAnalyser = null;
+
+                if (recordSource === 'meeting') {
+                    if (typeof navigator.mediaDevices?.getDisplayMedia !== 'function') {
+                        showToast('เบราว์เซอร์นี้ไม่รองรับการดึงเสียงจากแท็บ/หน้าจอ', 'error');
+                        return;
+                    }
+
+                    displayStream = await navigator.mediaDevices.getDisplayMedia({
+                        video: true,
+                        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+                        systemAudio: 'include'
+                    });
+
+                    const displayAudioTracks = displayStream.getAudioTracks();
+                    if (displayAudioTracks.length === 0) {
+                        displayStream.getTracks().forEach(t => t.stop());
+                        displayStream = null;
+                        showToast('ไม่ได้รับเสียงจาก MS Teams กรุณาติ๊ก "Share tab audio" หรือ "Share system audio" ตอนเลือกหน้าจอ', 'error');
+                        return;
+                    }
+
+                    try {
+                        micStream = await navigator.mediaDevices.getUserMedia({
+                            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+                        });
+                    } catch (micErr) {
+                        console.warn('Mic access failed in meeting mode:', micErr);
+                        micStream = null;
+                        showToast('ไม่สามารถเข้าถึงไมโครโฟน จะบันทึกเฉพาะเสียงจาก MS Teams', 'info');
+                    }
+
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    prebuiltAudioCtx = new AudioCtx();
+                    if (prebuiltAudioCtx.state === 'suspended') {
+                        await prebuiltAudioCtx.resume().catch(() => {});
+                    }
+                    prebuiltAnalyser = prebuiltAudioCtx.createAnalyser();
+                    prebuiltAnalyser.fftSize = 128;
+
+                    const mixedDest = prebuiltAudioCtx.createMediaStreamDestination();
+
+                    const tabSource = prebuiltAudioCtx.createMediaStreamSource(new MediaStream(displayAudioTracks));
+                    tabSource.connect(mixedDest);
+                    tabSource.connect(prebuiltAnalyser);
+
+                    if (micStream && micStream.getAudioTracks().length > 0) {
+                        const micSource = prebuiltAudioCtx.createMediaStreamSource(micStream);
+                        micSource.connect(mixedDest);
+                        micSource.connect(prebuiltAnalyser);
+                    }
+
+                    audioStream = mixedDest.stream;
+
+                    // If user clicks "Stop sharing" in browser floating bar, auto-stop & summarize
+                    displayAudioTracks[0].addEventListener('ended', () => {
+                        if (isRecording) stopRecordingAndProcess();
+                    });
+                } else {
+                    audioStream = await navigator.mediaDevices.getUserMedia({
+                        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+                    });
+                }
 
                 const mimeType = getSupportedMimeType();
                 mediaRecorder = new MediaRecorder(audioStream, mimeType ? { mimeType } : {});
@@ -1293,13 +1397,15 @@
                     if (e.data && e.data.size > 0) audioChunks.push(e.data);
                 };
 
+                const activeMode = recordSource;
                 mediaRecorder.onstop = () => {
                     const blob = new Blob(audioChunks, { type: actualMime });
                     const ext = actualMime.includes('mp4') ? 'm4a' : actualMime.includes('webm') ? 'webm' : 'm4a';
                     const timeTag = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
+                    const prefix = activeMode === 'meeting' ? 'TEAMS' : 'REC';
                     const dur = elapsedSeconds;
                     cleanupRecordingResources();
-                    processAudioFile(blob, actualMime, `REC_${timeTag}.${ext}`, dur);
+                    processAudioFile(blob, actualMime, `${prefix}_${timeTag}.${ext}`, dur);
                 };
 
                 mediaRecorder.start(250);
@@ -1310,7 +1416,7 @@
                 await requestWakeLock();
                 updateRecordingUI(true, false);
                 resizeVuCanvas();
-                await startVuVisualizer(audioStream);
+                await startVuVisualizer(audioStream, prebuiltAudioCtx, prebuiltAnalyser);
 
                 updateTimerDisplay();
                 timerInterval = setInterval(() => {
@@ -1321,7 +1427,12 @@
                 }, 1000);
             } catch (err) {
                 console.error(err);
-                showToast('ไม่สามารถเข้าถึงไมโครโฟนได้ กรุณาอนุญาตสิทธิ์ไมโครโฟนใน Safari', 'error');
+                cleanupRecordingResources();
+                if (err?.name === 'NotAllowedError') {
+                    showToast('ยกเลิกการแชร์หรือไม่ได้รับสิทธิ์เข้าถึงเสียง', 'info');
+                } else {
+                    showToast('ไม่สามารถเข้าถึงไมโครโฟนหรือเสียงระบบได้ กรุณาอนุญาตสิทธิ์ในเบราว์เซอร์', 'error');
+                }
             }
         }
 
@@ -1359,9 +1470,19 @@
             releaseWakeLock();
             if (animFrameId) cancelAnimationFrame(animFrameId);
             if (audioContext && audioContext.state !== 'closed') audioContext.close().catch(() => {});
+            audioContext = null;
+            analyser = null;
             if (audioStream) {
                 audioStream.getTracks().forEach(t => t.stop());
                 audioStream = null;
+            }
+            if (displayStream) {
+                displayStream.getTracks().forEach(t => t.stop());
+                displayStream = null;
+            }
+            if (micStream) {
+                micStream.getTracks().forEach(t => t.stop());
+                micStream = null;
             }
             updateTimerDisplay();
             updateRecordingUI(false, false);
@@ -1379,6 +1500,11 @@
             const pauseIcon = document.getElementById('pauseRecIcon');
             const pauseText = document.getElementById('pauseRecText');
             const subHint = document.getElementById('deckSubHint');
+            const srcSelector = document.getElementById('recordSourceSelector');
+            if (srcSelector) {
+                srcSelector.classList.toggle('opacity-50', recording);
+                srcSelector.classList.toggle('pointer-events-none', recording);
+            }
 
             if (recording) {
                 btnImport.classList.add('hidden');
@@ -1396,11 +1522,13 @@
                     subHint.textContent = 'พักการบันทึกชั่วคราว — แตะปุ่มสีส้มเพื่อหยุดและสรุป';
                 } else {
                     ledDot.className = 'w-2 h-2 rounded-full bg-vermilion dark:bg-vermilion-dark led-blink';
-                    ledLabel.textContent = 'REC';
+                    ledLabel.textContent = recordSource === 'meeting' ? 'REC // TEAMS + MIC' : 'REC';
                     ledLabel.className = 'uppercase tracking-wider text-vermilion dark:text-vermilion-dark font-bold';
                     pauseIcon.setAttribute('data-lucide', 'pause');
                     pauseText.textContent = 'พักไว้';
-                    subHint.textContent = 'กำลังบันทึกเสียง — แตะปุ่มสีส้มเพื่อหยุดและส่งให้ AI สรุป';
+                    subHint.textContent = recordSource === 'meeting'
+                        ? 'กำลังอัดเสียง MS Teams + ไมโครโฟน — แตะปุ่มสีส้มเพื่อหยุดและสรุป'
+                        : 'กำลังบันทึกเสียง — แตะปุ่มสีส้มเพื่อหยุดและส่งให้ AI สรุป';
                 }
             } else {
                 btnImport.classList.remove('hidden');
@@ -1411,7 +1539,9 @@
                 ledDot.className = 'w-2 h-2 rounded-full bg-paper-muted/40 dark:bg-graphite-muted/40';
                 ledLabel.textContent = 'STANDBY';
                 ledLabel.className = 'uppercase tracking-wider text-paper-muted dark:text-graphite-muted';
-                subHint.textContent = 'แตะปุ่มสีส้มเพื่อเริ่มบันทึก หรือนำเข้าไฟล์เสียงจาก Voice Memos';
+                subHint.textContent = recordSource === 'meeting'
+                    ? 'เลือกแท็บ MS Teams (หรือหน้าจอ) แล้วติ๊ก "Share tab/system audio" เพื่ออัดทั้งเสียงทีม + ไมค์คุณ'
+                    : 'แตะปุ่มสีส้มเพื่อเริ่มบันทึก หรือนำเข้าไฟล์เสียงจาก Voice Memos';
             }
             lucide.createIcons();
         }
@@ -1449,16 +1579,21 @@
             }
         }
 
-        async function startVuVisualizer(stream) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            audioContext = new AudioCtx();
-            if (audioContext.state === 'suspended') {
-                await audioContext.resume().catch(() => {});
+        async function startVuVisualizer(stream, prebuiltCtx = null, prebuiltAnalyser = null) {
+            if (prebuiltCtx && prebuiltAnalyser) {
+                audioContext = prebuiltCtx;
+                analyser = prebuiltAnalyser;
+            } else {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                audioContext = new AudioCtx();
+                if (audioContext.state === 'suspended') {
+                    await audioContext.resume().catch(() => {});
+                }
+                const source = audioContext.createMediaStreamSource(stream);
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 128;
+                source.connect(analyser);
             }
-            const source = audioContext.createMediaStreamSource(stream);
-            analyser = audioContext.createAnalyser();
-            analyser.fftSize = 128;
-            source.connect(analyser);
 
             const canvas = document.getElementById('vuCanvas');
             const ctx = canvas.getContext('2d');
