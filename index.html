@@ -240,16 +240,20 @@
 
                 <!-- Precision Meter & Monospace Timer -->
                 <div class="dot-grid px-5 py-6 space-y-5">
-                    <!-- Recording Source Selector (Mic vs MS Teams / System Audio + Mic) -->
+                    <!-- Recording Source Selector (Mic vs Teams Only vs Teams + Mic) -->
                     <div id="recordSourceSelector" class="flex justify-center">
                         <div class="inline-flex p-1 rounded-xl bg-paper-bg/90 dark:bg-graphite-bg/90 border border-paper-border dark:border-graphite-border text-xs font-medium">
                             <button type="button" id="srcBtnMic" onclick="setRecordSource('mic')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg font-semibold transition">
                                 <i data-lucide="mic" class="w-3.5 h-3.5"></i>
                                 <span>ไมโครโฟน</span>
                             </button>
+                            <button type="button" id="srcBtnTeamsOnly" onclick="setRecordSource('teams_only')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-paper-muted dark:text-graphite-muted hover:text-paper-ink dark:hover:text-graphite-ink transition">
+                                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                                <span>Teams เท่านั้น</span>
+                            </button>
                             <button type="button" id="srcBtnMeeting" onclick="setRecordSource('meeting')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-paper-muted dark:text-graphite-muted hover:text-paper-ink dark:hover:text-graphite-ink transition">
                                 <i data-lucide="monitor-speaker" class="w-3.5 h-3.5"></i>
-                                <span>MS Teams + ไมค์</span>
+                                <span>Teams + ไมค์</span>
                             </button>
                         </div>
                     </div>
@@ -1294,25 +1298,35 @@
             document.getElementById('wakeLockLed').classList.add('hidden');
         }
 
+        function getIdleDeckHint(source) {
+            if (source === 'teams_only') {
+                return 'เลือกแท็บ MS Teams แล้วเปิด "Also share tab audio" (อัดเฉพาะเสียงใน Teams ไม่เปิดไมค์เครื่อง)';
+            }
+            if (source === 'meeting') {
+                return 'เลือกแท็บ MS Teams แล้วเปิด "Also share tab audio" (อัดทั้งเสียงทีม + ไมค์คุณ)';
+            }
+            return 'แตะปุ่มสีส้มเพื่อเริ่มบันทึก หรือนำเข้าไฟล์เสียงจาก Voice Memos';
+        }
+
         function setRecordSource(source) {
             if (isRecording) return;
-            recordSource = source === 'meeting' ? 'meeting' : 'mic';
+            recordSource = (source === 'meeting' || source === 'teams_only') ? source : 'mic';
 
             const btnMic = document.getElementById('srcBtnMic');
+            const btnTeamsOnly = document.getElementById('srcBtnTeamsOnly');
             const btnMeeting = document.getElementById('srcBtnMeeting');
             const activeCls = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg font-semibold transition';
             const idleCls = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-paper-muted dark:text-graphite-muted hover:text-paper-ink dark:hover:text-graphite-ink transition';
 
-            if (btnMic && btnMeeting) {
+            if (btnMic && btnTeamsOnly && btnMeeting) {
                 btnMic.className = recordSource === 'mic' ? activeCls : idleCls;
+                btnTeamsOnly.className = recordSource === 'teams_only' ? activeCls : idleCls;
                 btnMeeting.className = recordSource === 'meeting' ? activeCls : idleCls;
             }
 
             const subHint = document.getElementById('deckSubHint');
             if (subHint && !isRecording) {
-                subHint.textContent = recordSource === 'meeting'
-                    ? 'เลือกแท็บ MS Teams (หรือหน้าจอ) แล้วติ๊ก "Share tab/system audio" เพื่ออัดทั้งเสียงทีม + ไมค์คุณ'
-                    : 'แตะปุ่มสีส้มเพื่อเริ่มบันทึก หรือนำเข้าไฟล์เสียงจาก Voice Memos';
+                subHint.textContent = getIdleDeckHint(recordSource);
             }
         }
 
@@ -1326,7 +1340,7 @@
                 let prebuiltAudioCtx = null;
                 let prebuiltAnalyser = null;
 
-                if (recordSource === 'meeting') {
+                if (recordSource === 'meeting' || recordSource === 'teams_only') {
                     if (typeof navigator.mediaDevices?.getDisplayMedia !== 'function') {
                         showToast('เบราว์เซอร์นี้ไม่รองรับการดึงเสียงจากแท็บ/หน้าจอ', 'error');
                         return;
@@ -1342,18 +1356,22 @@
                     if (displayAudioTracks.length === 0) {
                         displayStream.getTracks().forEach(t => t.stop());
                         displayStream = null;
-                        showToast('ไม่ได้รับเสียง! บน Mac กรุณาใช้ Chrome/Edge เลือก "Tab" ของ MS Teams และเปิด "Also share tab audio" (การเลือก Window จะไม่มีเสียง)', 'error');
+                        showToast('ไม่ได้รับเสียง! บน Mac กรุณาใช้ Chrome/Edge/Dia เลือก "Tab" ของ MS Teams และเปิด "Also share tab audio" (การเลือก Window จะไม่มีเสียง)', 'error');
                         return;
                     }
 
-                    try {
-                        micStream = await navigator.mediaDevices.getUserMedia({
-                            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-                        });
-                    } catch (micErr) {
-                        console.warn('Mic access failed in meeting mode:', micErr);
+                    if (recordSource === 'meeting') {
+                        try {
+                            micStream = await navigator.mediaDevices.getUserMedia({
+                                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+                            });
+                        } catch (micErr) {
+                            console.warn('Mic access failed in meeting mode:', micErr);
+                            micStream = null;
+                            showToast('ไม่สามารถเข้าถึงไมโครโฟน จะบันทึกเฉพาะเสียงจาก MS Teams', 'info');
+                        }
+                    } else {
                         micStream = null;
-                        showToast('ไม่สามารถเข้าถึงไมโครโฟน จะบันทึกเฉพาะเสียงจาก MS Teams', 'info');
                     }
 
                     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1402,7 +1420,7 @@
                     const blob = new Blob(audioChunks, { type: actualMime });
                     const ext = actualMime.includes('mp4') ? 'm4a' : actualMime.includes('webm') ? 'webm' : 'm4a';
                     const timeTag = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
-                    const prefix = activeMode === 'meeting' ? 'TEAMS' : 'REC';
+                    const prefix = (activeMode === 'meeting' || activeMode === 'teams_only') ? 'TEAMS' : 'REC';
                     const dur = elapsedSeconds;
                     cleanupRecordingResources();
                     processAudioFile(blob, actualMime, `${prefix}_${timeTag}.${ext}`, dur);
@@ -1522,13 +1540,19 @@
                     subHint.textContent = 'พักการบันทึกชั่วคราว — แตะปุ่มสีส้มเพื่อหยุดและสรุป';
                 } else {
                     ledDot.className = 'w-2 h-2 rounded-full bg-vermilion dark:bg-vermilion-dark led-blink';
-                    ledLabel.textContent = recordSource === 'meeting' ? 'REC // TEAMS + MIC' : 'REC';
+                    ledLabel.textContent = recordSource === 'teams_only'
+                        ? 'REC // TEAMS ONLY'
+                        : recordSource === 'meeting'
+                            ? 'REC // TEAMS + MIC'
+                            : 'REC';
                     ledLabel.className = 'uppercase tracking-wider text-vermilion dark:text-vermilion-dark font-bold';
                     pauseIcon.setAttribute('data-lucide', 'pause');
                     pauseText.textContent = 'พักไว้';
-                    subHint.textContent = recordSource === 'meeting'
-                        ? 'กำลังอัดเสียง MS Teams + ไมโครโฟน — แตะปุ่มสีส้มเพื่อหยุดและสรุป'
-                        : 'กำลังบันทึกเสียง — แตะปุ่มสีส้มเพื่อหยุดและส่งให้ AI สรุป';
+                    subHint.textContent = recordSource === 'teams_only'
+                        ? 'กำลังอัดเฉพาะเสียงใน MS Teams (ปิดไมค์เครื่อง) — แตะปุ่มสีส้มเพื่อหยุดและสรุป'
+                        : recordSource === 'meeting'
+                            ? 'กำลังอัดเสียง MS Teams + ไมโครโฟน — แตะปุ่มสีส้มเพื่อหยุดและสรุป'
+                            : 'กำลังบันทึกเสียง — แตะปุ่มสีส้มเพื่อหยุดและส่งให้ AI สรุป';
                 }
             } else {
                 btnImport.classList.remove('hidden');
@@ -1539,9 +1563,7 @@
                 ledDot.className = 'w-2 h-2 rounded-full bg-paper-muted/40 dark:bg-graphite-muted/40';
                 ledLabel.textContent = 'STANDBY';
                 ledLabel.className = 'uppercase tracking-wider text-paper-muted dark:text-graphite-muted';
-                subHint.textContent = recordSource === 'meeting'
-                    ? 'เลือกแท็บ MS Teams (หรือหน้าจอ) แล้วติ๊ก "Share tab/system audio" เพื่ออัดทั้งเสียงทีม + ไมค์คุณ'
-                    : 'แตะปุ่มสีส้มเพื่อเริ่มบันทึก หรือนำเข้าไฟล์เสียงจาก Voice Memos';
+                subHint.textContent = getIdleDeckHint(recordSource);
             }
             lucide.createIcons();
         }
