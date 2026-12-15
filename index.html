@@ -848,6 +848,7 @@
         let audioChunks = [];
         let audioStream = null;
         let displayStream = null;
+        let displayVideoEl = null;
         let micStream = null;
         let audioContext = null;
         let analyser = null;
@@ -1373,6 +1374,21 @@
                         return;
                     }
 
+                    // Keep displayStream actively consumed by a hidden muted <video> so Chromium/Dia won't drop the audio track
+                    displayVideoEl = document.createElement('video');
+                    displayVideoEl.muted = true;
+                    displayVideoEl.playsInline = true;
+                    displayVideoEl.style.display = 'none';
+                    displayVideoEl.srcObject = displayStream;
+                    document.body.appendChild(displayVideoEl);
+                    displayVideoEl.play().catch(() => {});
+
+                    if (displayAudioTracks[0].readyState === 'ended') {
+                        cleanupRecordingResources();
+                        showToast('แทร็กเสียงจากแท็บถูกตัดทันที (TabTrack: ended) — หากใช้ Dia Browser แนะนำให้ลองเปิดผ่าน Google Chrome ครับ', 'error');
+                        return;
+                    }
+
                     if (recordSource === 'meeting') {
                         try {
                             micStream = await navigator.mediaDevices.getUserMedia({
@@ -1542,6 +1558,11 @@
             if (displayStream) {
                 displayStream.getTracks().forEach(t => t.stop());
                 displayStream = null;
+            }
+            if (displayVideoEl) {
+                displayVideoEl.srcObject = null;
+                displayVideoEl.remove();
+                displayVideoEl = null;
             }
             if (micStream) {
                 micStream.getTracks().forEach(t => t.stop());
