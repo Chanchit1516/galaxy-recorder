@@ -333,7 +333,7 @@
                             <i data-lucide="upload" class="w-4 h-4"></i>
                             <span>นำเข้าไฟล์</span>
                         </label>
-                        <input type="file" id="audioFileInput" accept="audio/*,.m4a,.mp3,.wav,.ogg,.flac,.webm,.aac" class="hidden" onchange="handleFileImport(event)">
+                        <input type="file" id="audioFileInput" accept="audio/*,.m4a,.mp3,.wav,.ogg,.flac,.webm,.aac,.monobrief" class="hidden" onchange="handleFileImport(event)">
 
                         <button id="btnPauseRec" onclick="togglePauseRecording()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold active:scale-95 transition">
                             <i id="pauseRecIcon" data-lucide="pause" class="w-4 h-4"></i>
@@ -806,19 +806,26 @@
             <textarea id="exportPreviewText" readonly rows="10" class="w-full flex-1 px-3.5 py-3 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border font-mono text-[11px] leading-relaxed focus:outline-none resize-none"></textarea>
 
             <!-- Action Buttons -->
-            <div class="flex gap-2 shrink-0">
-                <button onclick="copyExportPreview()" class="flex-1 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
-                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                    <span>คัดลอก</span>
+            <div class="space-y-2 shrink-0">
+                <div class="flex gap-2">
+                    <button onclick="copyExportPreview()" class="flex-1 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>คัดลอก</span>
+                    </button>
+                    <button onclick="shareCurrentNoteLink()" class="flex-1 py-2.5 rounded-xl bg-sage text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                        <span>แชร์ลิงก์</span>
+                    </button>
+                    <button onclick="shareExportPreview()" class="flex-1 py-2.5 rounded-xl bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <i data-lucide="share" class="w-3.5 h-3.5"></i>
+                        <span>แชร์ข้อความ</span>
+                    </button>
+                </div>
+                <button onclick="exportCurrentNotePackage()" class="w-full py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                    <i data-lucide="package" class="w-3.5 h-3.5 text-vermilion dark:text-vermilion-dark"></i>
+                    <span>ส่งออกแพ็กเกจรวมเสียง (.monobrief)</span>
                 </button>
-                <button onclick="shareCurrentNoteLink()" class="flex-1 py-2.5 rounded-xl bg-sage text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
-                    <i data-lucide="link" class="w-3.5 h-3.5"></i>
-                    <span>แชร์ลิงก์</span>
-                </button>
-                <button onclick="shareExportPreview()" class="flex-1 py-2.5 rounded-xl bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
-                    <i data-lucide="share" class="w-3.5 h-3.5"></i>
-                    <span>แชร์ข้อความ</span>
-                </button>
+                <p class="text-[10px] text-center text-paper-muted dark:text-graphite-muted">ส่งไฟล์ .monobrief ให้เพื่อนกด "นำเข้าไฟล์" เพื่อดูสรุปและฟังเสียงได้ครบ</p>
             </div>
         </div>
     </div>
@@ -2211,7 +2218,134 @@
         // =====================================================================
         // 6. IMPORT AUDIO FILE (UP TO 2 GB / 4 HOURS)
         // =====================================================================
-        function handleFileImport(event) {
+        async function exportCurrentNotePackage() {
+            if (!currentNote || !currentNote.summaryData) {
+                showToast('ไม่มีข้อมูลสำหรับส่งออกแพ็กเกจ', 'error');
+                return;
+            }
+            try {
+                const playable = await getPlayableAudioForNote(currentNote);
+                const audioBlob = playable?.blob || null;
+
+                const meta = {
+                    v: 1,
+                    id: currentNote.id,
+                    title: currentNote.title,
+                    createdAt: currentNote.createdAt || Date.now(),
+                    durationSeconds: currentNote.durationSeconds || 0,
+                    template: currentNote.template || 'meeting',
+                    glossary: currentNote.glossary || '',
+                    audioMimeType: currentNote.audioMimeType || audioBlob?.type || '',
+                    audioFileName: currentNote.audioFileName || '',
+                    summaryData: currentNote.summaryData,
+                    speakerMap: currentNote.speakerMap || {},
+                    actionStates: currentNote.actionStates || []
+                };
+
+                const metaBytes = new TextEncoder().encode(JSON.stringify(meta));
+                const header = new Uint8Array(12);
+                const magic = 'MONOBRF1';
+                for (let i = 0; i < 8; i++) header[i] = magic.charCodeAt(i);
+                new DataView(header.buffer).setUint32(8, metaBytes.length, true);
+
+                const parts = audioBlob ? [header, metaBytes, audioBlob] : [header, metaBytes];
+                const pkgBlob = new Blob(parts, { type: 'application/octet-stream' });
+
+                const safeTitle = (currentNote.title || 'mono_brief').replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_\- ]/g, '').trim() || 'mono_brief';
+                const url = URL.createObjectURL(pkgBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${safeTitle}.monobrief`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+                showToast(
+                    audioBlob
+                        ? 'ส่งออกแพ็กเกจ (.monobrief) รวมสรุปและคลิปเสียงแล้ว'
+                        : 'ส่งออกแพ็กเกจ (.monobrief) แล้ว (ไม่มีไฟล์เสียงแนบ)',
+                    'success'
+                );
+            } catch (err) {
+                console.error('Export package error:', err);
+                showToast('ส่งออกแพ็กเกจไม่สำเร็จ', 'error');
+            }
+        }
+
+        async function importMonoBriefPackage(file) {
+            try {
+                if (file.size < 16) throw new Error('ไฟล์แพ็กเกจไม่สมบูรณ์');
+                const headerBuf = await file.slice(0, 12).arrayBuffer();
+                const headerBytes = new Uint8Array(headerBuf);
+                const magic = String.fromCharCode(...headerBytes.slice(0, 8));
+                if (magic !== 'MONOBRF1') throw new Error('รูปแบบไฟล์ .monobrief ไม่ถูกต้อง');
+
+                const metaLen = new DataView(headerBuf).getUint32(8, true);
+                if (metaLen <= 0 || 12 + metaLen > file.size) throw new Error('ข้อมูลสรุปในแพ็กเกจเสียหาย');
+
+                const metaBuf = await file.slice(12, 12 + metaLen).arrayBuffer();
+                const meta = JSON.parse(new TextDecoder().decode(metaBuf));
+                if (!meta || !meta.summaryData) throw new Error('ไม่พบข้อมูลสรุปในแพ็กเกจ');
+
+                const noteId = meta.id || ('pkg_' + Date.now());
+                const audioOffset = 12 + metaLen;
+                let audioBlob = null;
+                let audioBuffer = null;
+                let audioStoredInOPFS = false;
+
+                if (file.size > audioOffset) {
+                    const mime = meta.audioMimeType || 'audio/webm';
+                    audioBlob = file.slice(audioOffset, file.size, mime);
+                    const objectUrl = URL.createObjectURL(audioBlob);
+                    inMemoryAudioMap.set(noteId, { blob: audioBlob, objectUrl });
+
+                    if (audioBlob.size <= MAX_IDB_AUDIO_BYTES) {
+                        try { audioBuffer = await audioBlob.arrayBuffer(); } catch {}
+                    } else {
+                        audioStoredInOPFS = await saveAudioToOPFS(noteId, audioBlob);
+                    }
+                }
+
+                const importedNote = {
+                    id: noteId,
+                    title: meta.title || file.name.replace(/\.monobrief$/i, ''),
+                    createdAt: meta.createdAt || Date.now(),
+                    durationSeconds: meta.durationSeconds || 0,
+                    template: meta.template || 'meeting',
+                    glossary: meta.glossary || '',
+                    audioBuffer: audioBuffer,
+                    audioMimeType: meta.audioMimeType || audioBlob?.type || '',
+                    audioFileName: meta.audioFileName || '',
+                    audioStoredInOPFS: audioStoredInOPFS,
+                    fileUri: null,
+                    fileUriExpiresAt: null,
+                    summaryData: meta.summaryData,
+                    speakerMap: meta.speakerMap || {},
+                    actionStates: Array.isArray(meta.actionStates)
+                        ? meta.actionStates
+                        : (meta.summaryData.actionItems || []).map(() => false),
+                    qaHistory: [],
+                    sharedFromLink: true
+                };
+
+                allNotesCache = [importedNote, ...allNotesCache.filter(n => n.id !== noteId)];
+                await dbPutNote(importedNote).catch(() => {});
+                await refreshHistoryList().catch(() => {});
+                await openWorkspace(importedNote.id);
+                showToast(
+                    audioBlob
+                        ? 'นำเข้าแพ็กเกจ (สรุป + คลิปเสียง) เรียบร้อยแล้ว'
+                        : 'นำเข้าแพ็กเกจสรุปเรียบร้อยแล้ว',
+                    'success'
+                );
+            } catch (err) {
+                console.error('Import package error:', err);
+                showToast(`นำเข้าแพ็กเกจไม่สำเร็จ: ${err.message}`, 'error');
+            }
+        }
+
+        async function handleFileImport(event) {
             const file = event.target.files?.[0];
             if (!file) return;
             event.target.value = '';
@@ -2219,6 +2353,20 @@
             if (file.size > 2 * 1024 * 1024 * 1024) {
                 showToast('ไฟล์มีขนาดเกินขีดจำกัด 2 GB', 'error');
                 return;
+            }
+
+            if (file.name.toLowerCase().endsWith('.monobrief')) {
+                await importMonoBriefPackage(file);
+                return;
+            }
+            if (file.size >= 12) {
+                try {
+                    const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+                    if (String.fromCharCode(...head) === 'MONOBRF1') {
+                        await importMonoBriefPackage(file);
+                        return;
+                    }
+                } catch {}
             }
 
             let mimeType = file.type;
