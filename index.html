@@ -1346,6 +1346,15 @@
                         return;
                     }
 
+                    // Create & resume AudioContext synchronously on user click BEFORE any await
+                    // so browser autoplay policy won't leave it suspended after picker dialog
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    prebuiltAudioCtx = new AudioCtx();
+                    audioContext = prebuiltAudioCtx;
+                    if (prebuiltAudioCtx.state === 'suspended') {
+                        prebuiltAudioCtx.resume().catch(() => {});
+                    }
+
                     displayStream = await navigator.mediaDevices.getDisplayMedia({
                         video: true,
                         audio: true,
@@ -1356,6 +1365,10 @@
                     if (displayAudioTracks.length === 0) {
                         displayStream.getTracks().forEach(t => t.stop());
                         displayStream = null;
+                        if (prebuiltAudioCtx && prebuiltAudioCtx.state !== 'closed') {
+                            prebuiltAudioCtx.close().catch(() => {});
+                        }
+                        audioContext = null;
                         showToast('ไม่ได้รับเสียง! บน Mac กรุณาใช้ Chrome/Edge/Dia เลือก "Tab" ของ MS Teams และเปิด "Also share tab audio" (การเลือก Window จะไม่มีเสียง)', 'error');
                         return;
                     }
@@ -1374,8 +1387,6 @@
                         micStream = null;
                     }
 
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    prebuiltAudioCtx = new AudioCtx();
                     if (prebuiltAudioCtx.state === 'suspended') {
                         await prebuiltAudioCtx.resume().catch(() => {});
                     }
@@ -1393,6 +1404,12 @@
                         micSource.connect(mixedDest);
                         micSource.connect(prebuiltAnalyser);
                     }
+
+                    // Connect analyser -> 0-gain -> destination so Chromium/Dia actively clocks the graph
+                    const silentGain = prebuiltAudioCtx.createGain();
+                    silentGain.gain.value = 0;
+                    prebuiltAnalyser.connect(silentGain);
+                    silentGain.connect(prebuiltAudioCtx.destination);
 
                     audioStream = mixedDest.stream;
 
@@ -1638,6 +1655,10 @@
                     return;
                 }
 
+                if (audioContext && audioContext.state === 'suspended') {
+                    audioContext.resume().catch(() => {});
+                }
+
                 analyser.getByteFrequencyData(dataArray);
                 for (let i = 0; i < bars; i++) {
                     const val = dataArray[Math.floor((i / bars) * dataArray.length)] || 0;
@@ -1722,11 +1743,14 @@
             }
         }
 
-        async function fetchWithBackoff(url, options, maxRetries = 4) {
+        async function fetchWithBackoff(url, options, maxRetries = 4, timeoutMs = 120000) {
             let delay = 1000;
             for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), timeoutMs);
                 try {
-                    const res = await fetch(url, options);
+                    const res = await fetch(url, { ...options, signal: controller.signal });
+                    clearTimeout(timer);
                     if (res.ok) return res;
                     if (res.status === 429 || res.status >= 500) {
                         if (attempt === maxRetries) throw new Error(`API Error (${res.status})`);
@@ -1735,7 +1759,9 @@
                         throw new Error(errJson?.error?.message || `HTTP Error ${res.status}`);
                     }
                 } catch (err) {
-                    if (attempt === maxRetries) throw err;
+                    clearTimeout(timer);
+                    const msg = err?.name === 'AbortError' ? 'การเชื่อมต่อ API ใช้เวลานานเกินกำหนด (Timeout)' : err?.message;
+                    if (attempt === maxRetries) throw new Error(msg || 'Network Error');
                 }
                 await new Promise(r => setTimeout(r, delay));
                 delay *= 2;
@@ -1921,6 +1947,10 @@ ${tpl.instruction}${glossaryBlock}
         }
 
         async function processAudioFile(blob, mimeType, fileName, durationSeconds) {
+            if (!blob || blob.size < 100) {
+                showToast('ไม่พบข้อมูลเสียงที่บันทึกได้ (ไฟล์เสียงว่างเปล่า) กรุณาลองใหม่อีกครั้ง', 'error');
+                return;
+            }
             const cleanMime = (mimeType || 'audio/mp4').split(';')[0].trim();
             const apiKey = getActiveApiKey();
             const modelId = getActiveModelId();
