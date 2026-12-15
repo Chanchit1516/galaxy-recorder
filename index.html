@@ -823,9 +823,9 @@
                 </div>
                 <button onclick="exportCurrentNotePackage()" class="w-full py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
                     <i data-lucide="package" class="w-3.5 h-3.5 text-vermilion dark:text-vermilion-dark"></i>
-                    <span>ส่งออกแพ็กเกจรวมเสียง (.monobrief)</span>
+                    <span>ส่งออกแพ็กเกจรวมเสียง (.monobrief.zip)</span>
                 </button>
-                <p class="text-[10px] text-center text-paper-muted dark:text-graphite-muted">ส่งไฟล์ .monobrief ให้เพื่อนกด "นำเข้าไฟล์" เพื่อดูสรุปและฟังเสียงได้ครบ</p>
+                <p class="text-[10px] text-center text-paper-muted dark:text-graphite-muted">ส่งไฟล์ .zip ผ่าน LINE / Messenger ได้เลย แล้วให้เพื่อนกด "นำเข้าไฟล์"</p>
             </div>
         </div>
     </div>
@@ -2218,6 +2218,124 @@
         // =====================================================================
         // 6. IMPORT AUDIO FILE (UP TO 2 GB / 4 HOURS)
         // =====================================================================
+        const ZIP_CRC32_TABLE = (() => {
+            const t = new Uint32Array(256);
+            for (let i = 0; i < 256; i++) {
+                let c = i;
+                for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                t[i] = c >>> 0;
+            }
+            return t;
+        })();
+
+        function crc32Bytes(uint8) {
+            let crc = 0xFFFFFFFF;
+            for (let i = 0; i < uint8.length; i++) {
+                crc = ZIP_CRC32_TABLE[(crc ^ uint8[i]) & 0xFF] ^ (crc >>> 8);
+            }
+            return (crc ^ 0xFFFFFFFF) >>> 0;
+        }
+
+        function buildStoreZipBlob(entries) {
+            // entries: [{ name: string, data: Uint8Array }]
+            const enc = new TextEncoder();
+            const parts = [];
+            const centralDir = [];
+            let offset = 0;
+
+            for (const entry of entries) {
+                const nameBytes = enc.encode(entry.name);
+                const crc = crc32Bytes(entry.data);
+                const size = entry.data.length;
+
+                const lfh = new Uint8Array(30 + nameBytes.length);
+                const lv = new DataView(lfh.buffer);
+                lv.setUint32(0, 0x04034B50, true);
+                lv.setUint16(4, 20, true);
+                lv.setUint16(6, 0x0800, true); // UTF-8 flag
+                lv.setUint16(8, 0, true);      // STORE
+                lv.setUint32(14, crc, true);
+                lv.setUint32(18, size, true);
+                lv.setUint32(22, size, true);
+                lv.setUint16(26, nameBytes.length, true);
+                lfh.set(nameBytes, 30);
+
+                parts.push(lfh, entry.data);
+
+                const cdh = new Uint8Array(46 + nameBytes.length);
+                const cv = new DataView(cdh.buffer);
+                cv.setUint32(0, 0x02014B50, true);
+                cv.setUint16(4, 20, true);
+                cv.setUint16(6, 20, true);
+                cv.setUint16(8, 0x0800, true);
+                cv.setUint16(10, 0, true);
+                cv.setUint32(16, crc, true);
+                cv.setUint32(20, size, true);
+                cv.setUint32(24, size, true);
+                cv.setUint16(28, nameBytes.length, true);
+                cv.setUint32(42, offset, true);
+                cdh.set(nameBytes, 46);
+                centralDir.push(cdh);
+
+                offset += lfh.length + size;
+            }
+
+            const cdSize = centralDir.reduce((s, b) => s + b.length, 0);
+            const eocd = new Uint8Array(22);
+            const ev = new DataView(eocd.buffer);
+            ev.setUint32(0, 0x06054B50, true);
+            ev.setUint16(8, entries.length, true);
+            ev.setUint16(10, entries.length, true);
+            ev.setUint32(12, cdSize, true);
+            ev.setUint32(16, offset, true);
+
+            return new Blob([...parts, ...centralDir, eocd], { type: 'application/zip' });
+        }
+
+        async function parseStoreZipFile(file) {
+            const tailLen = Math.min(file.size, 65557);
+            const tailBuf = await file.slice(file.size - tailLen, file.size).arrayBuffer();
+            const tailView = new DataView(tailBuf);
+            let eocdOffset = -1;
+            for (let i = tailLen - 22; i >= 0; i--) {
+                if (tailView.getUint32(i, true) === 0x06054B50) {
+                    eocdOffset = i;
+                    break;
+                }
+            }
+            if (eocdOffset === -1) throw new Error('ไม่พบโครงสร้างไฟล์ ZIP ที่ถูกต้อง');
+
+            const cdSize = tailView.getUint32(eocdOffset + 12, true);
+            const cdOffset = tailView.getUint32(eocdOffset + 16, true);
+            const cdBuf = await file.slice(cdOffset, cdOffset + cdSize).arrayBuffer();
+            const cdView = new DataView(cdBuf);
+            const dec = new TextDecoder();
+
+            const files = [];
+            let pos = 0;
+            while (pos + 46 <= cdBuf.byteLength) {
+                if (cdView.getUint32(pos, true) !== 0x02014B50) break;
+                const method = cdView.getUint16(pos + 10, true);
+                const compSize = cdView.getUint32(pos + 20, true);
+                const nameLen = cdView.getUint16(pos + 28, true);
+                const extraLen = cdView.getUint16(pos + 30, true);
+                const commentLen = cdView.getUint16(pos + 32, true);
+                const lfhOffset = cdView.getUint32(pos + 42, true);
+                const name = dec.decode(new Uint8Array(cdBuf, pos + 46, nameLen));
+
+                const lfhBuf = await file.slice(lfhOffset, lfhOffset + 30).arrayBuffer();
+                const lfhView = new DataView(lfhBuf);
+                const lfhNameLen = lfhView.getUint16(26, true);
+                const lfhExtraLen = lfhView.getUint16(28, true);
+                const dataStart = lfhOffset + 30 + lfhNameLen + lfhExtraLen;
+                const dataBlob = file.slice(dataStart, dataStart + compSize);
+
+                files.push({ name, method, blob: dataBlob });
+                pos += 46 + nameLen + extraLen + commentLen;
+            }
+            return files;
+        }
+
         async function exportCurrentNotePackage() {
             if (!currentNote || !currentNote.summaryData) {
                 showToast('ไม่มีข้อมูลสำหรับส่งออกแพ็กเกจ', 'error');
@@ -2242,20 +2360,20 @@
                     actionStates: currentNote.actionStates || []
                 };
 
-                const metaBytes = new TextEncoder().encode(JSON.stringify(meta));
-                const header = new Uint8Array(12);
-                const magic = 'MONOBRF1';
-                for (let i = 0; i < 8; i++) header[i] = magic.charCodeAt(i);
-                new DataView(header.buffer).setUint32(8, metaBytes.length, true);
+                const entries = [{ name: 'brief.json', data: new TextEncoder().encode(JSON.stringify(meta)) }];
+                if (audioBlob) {
+                    const mime = meta.audioMimeType || '';
+                    const ext = mime.includes('webm') ? 'webm' : mime.includes('mp3') ? 'mp3' : mime.includes('wav') ? 'wav' : 'm4a';
+                    const audioBytes = new Uint8Array(await audioBlob.arrayBuffer());
+                    entries.push({ name: `audio.${ext}`, data: audioBytes });
+                }
 
-                const parts = audioBlob ? [header, metaBytes, audioBlob] : [header, metaBytes];
-                const pkgBlob = new Blob(parts, { type: 'application/octet-stream' });
-
+                const zipBlob = buildStoreZipBlob(entries);
                 const safeTitle = (currentNote.title || 'mono_brief').replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_\- ]/g, '').trim() || 'mono_brief';
-                const url = URL.createObjectURL(pkgBlob);
+                const url = URL.createObjectURL(zipBlob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `${safeTitle}.monobrief`;
+                a.download = `${safeTitle}.monobrief.zip`;
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
@@ -2263,8 +2381,8 @@
 
                 showToast(
                     audioBlob
-                        ? 'ส่งออกแพ็กเกจ (.monobrief) รวมสรุปและคลิปเสียงแล้ว'
-                        : 'ส่งออกแพ็กเกจ (.monobrief) แล้ว (ไม่มีไฟล์เสียงแนบ)',
+                        ? 'ส่งออกแพ็กเกจ (.monobrief.zip) รวมสรุปและคลิปเสียงแล้ว — ส่งทาง LINE/Messenger ได้เลย'
+                        : 'ส่งออกแพ็กเกจ (.monobrief.zip) แล้ว (ไม่มีไฟล์เสียงแนบ)',
                     'success'
                 );
             } catch (err) {
@@ -2276,27 +2394,48 @@
         async function importMonoBriefPackage(file) {
             try {
                 if (file.size < 16) throw new Error('ไฟล์แพ็กเกจไม่สมบูรณ์');
-                const headerBuf = await file.slice(0, 12).arrayBuffer();
-                const headerBytes = new Uint8Array(headerBuf);
-                const magic = String.fromCharCode(...headerBytes.slice(0, 8));
-                if (magic !== 'MONOBRF1') throw new Error('รูปแบบไฟล์ .monobrief ไม่ถูกต้อง');
+                const headBuf = await file.slice(0, 8).arrayBuffer();
+                const headBytes = new Uint8Array(headBuf);
+                const isZip = headBytes[0] === 0x50 && headBytes[1] === 0x4B && headBytes[2] === 0x03 && headBytes[3] === 0x04;
+                const isLegacy = String.fromCharCode(...headBytes) === 'MONOBRF1';
 
-                const metaLen = new DataView(headerBuf).getUint32(8, true);
-                if (metaLen <= 0 || 12 + metaLen > file.size) throw new Error('ข้อมูลสรุปในแพ็กเกจเสียหาย');
+                let meta = null;
+                let rawAudioBlob = null;
 
-                const metaBuf = await file.slice(12, 12 + metaLen).arrayBuffer();
-                const meta = JSON.parse(new TextDecoder().decode(metaBuf));
+                if (isZip) {
+                    const entries = await parseStoreZipFile(file);
+                    const briefEntry = entries.find(e => e.name === 'brief.json' || e.name.endsWith('/brief.json'));
+                    if (!briefEntry) throw new Error('ไม่พบไฟล์ brief.json ในแพ็กเกจ .zip');
+                    if (briefEntry.method !== 0) throw new Error('กรุณาใช้ไฟล์ .monobrief.zip ที่ส่งออกจากแอปโดยตรง');
+                    meta = JSON.parse(new TextDecoder().decode(await briefEntry.blob.arrayBuffer()));
+                    const audioEntry = entries.find(e => e.name.startsWith('audio.') || /\/audio\./.test(e.name));
+                    if (audioEntry && audioEntry.method === 0 && audioEntry.blob.size > 0) {
+                        rawAudioBlob = audioEntry.blob;
+                    }
+                } else if (isLegacy) {
+                    const headerBuf = await file.slice(0, 12).arrayBuffer();
+                    const metaLen = new DataView(headerBuf).getUint32(8, true);
+                    if (metaLen <= 0 || 12 + metaLen > file.size) throw new Error('ข้อมูลสรุปในแพ็กเกจเสียหาย');
+                    const metaBuf = await file.slice(12, 12 + metaLen).arrayBuffer();
+                    meta = JSON.parse(new TextDecoder().decode(metaBuf));
+                    const audioOffset = 12 + metaLen;
+                    if (file.size > audioOffset) {
+                        rawAudioBlob = file.slice(audioOffset, file.size);
+                    }
+                } else {
+                    throw new Error('รูปแบบไฟล์แพ็กเกจไม่ถูกต้อง');
+                }
+
                 if (!meta || !meta.summaryData) throw new Error('ไม่พบข้อมูลสรุปในแพ็กเกจ');
 
                 const noteId = meta.id || ('pkg_' + Date.now());
-                const audioOffset = 12 + metaLen;
                 let audioBlob = null;
                 let audioBuffer = null;
                 let audioStoredInOPFS = false;
 
-                if (file.size > audioOffset) {
+                if (rawAudioBlob && rawAudioBlob.size > 0) {
                     const mime = meta.audioMimeType || 'audio/webm';
-                    audioBlob = file.slice(audioOffset, file.size, mime);
+                    audioBlob = new Blob([rawAudioBlob], { type: mime });
                     const objectUrl = URL.createObjectURL(audioBlob);
                     inMemoryAudioMap.set(noteId, { blob: audioBlob, objectUrl });
 
@@ -2309,7 +2448,7 @@
 
                 const importedNote = {
                     id: noteId,
-                    title: meta.title || file.name.replace(/\.monobrief$/i, ''),
+                    title: meta.title || file.name.replace(/\.monobrief(\.zip)?$/i, '').replace(/\.zip$/i, ''),
                     createdAt: meta.createdAt || Date.now(),
                     durationSeconds: meta.durationSeconds || 0,
                     template: meta.template || 'meeting',
@@ -2355,14 +2494,16 @@
                 return;
             }
 
-            if (file.name.toLowerCase().endsWith('.monobrief')) {
+            const lowerName = file.name.toLowerCase();
+            if (lowerName.endsWith('.monobrief') || lowerName.endsWith('.monobrief.zip') || lowerName.endsWith('.zip')) {
                 await importMonoBriefPackage(file);
                 return;
             }
             if (file.size >= 12) {
                 try {
                     const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-                    if (String.fromCharCode(...head) === 'MONOBRF1') {
+                    const isZipMagic = head[0] === 0x50 && head[1] === 0x4B && head[2] === 0x03 && head[3] === 0x04;
+                    if (isZipMagic || String.fromCharCode(...head) === 'MONOBRF1') {
                         await importMonoBriefPackage(file);
                         return;
                     }
@@ -2371,7 +2512,7 @@
 
             let mimeType = file.type;
             if (mimeType && !mimeType.startsWith('audio/') && !mimeType.startsWith('video/') && mimeType !== 'application/octet-stream') {
-                showToast('กรุณาเลือกไฟล์เสียง (.m4a, .mp3, .wav, .webm) หรือไฟล์ .monobrief', 'error');
+                showToast('กรุณาเลือกไฟล์เสียง (.m4a, .mp3, .wav, .webm) หรือไฟล์ .monobrief.zip', 'error');
                 return;
             }
             if (!mimeType) {
