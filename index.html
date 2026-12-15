@@ -267,6 +267,43 @@
                     <div class="w-full h-16 rounded-xl bg-paper-bg/90 dark:bg-graphite-bg/90 border border-paper-border dark:border-graphite-border overflow-hidden px-2 py-1.5">
                         <canvas id="vuCanvas" class="w-full h-full block"></canvas>
                     </div>
+
+                    <!-- Dual Channel Signal Strip (Teams / Mic) -->
+                    <div id="dualMeterStrip" class="hidden space-y-2 pt-1">
+                        <!-- TEAMS Row -->
+                        <div class="flex items-center gap-2.5">
+                            <div class="flex items-center gap-1.5 w-24 shrink-0">
+                                <span id="tabSignalDot" class="w-2 h-2 rounded-full bg-paper-muted/40 dark:bg-graphite-muted/40 shrink-0"></span>
+                                <span class="font-mono text-[10px] font-semibold tracking-wider text-paper-ink dark:text-graphite-ink">TEAMS</span>
+                                <span id="tabSurfaceTag" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-paper-muted dark:text-graphite-muted">TAB</span>
+                            </div>
+                            <div class="flex-1 h-2 rounded-full bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border overflow-hidden">
+                                <div id="tabMeterBar" class="h-full bg-sage transition-[width] duration-75" style="width: 0%"></div>
+                            </div>
+                            <span id="tabMeterPct" class="font-mono text-[10px] w-8 text-right tabular-nums text-paper-muted dark:text-graphite-muted">0%</span>
+                        </div>
+
+                        <!-- MIC Row -->
+                        <div class="flex items-center gap-2.5">
+                            <div class="font-mono text-[10px] font-semibold tracking-wider w-24 shrink-0 pl-3.5 text-paper-muted dark:text-graphite-muted">MIC</div>
+                            <div id="micMeterWrap" class="flex-1 flex items-center gap-2">
+                                <div class="flex-1 h-2 rounded-full bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border overflow-hidden">
+                                    <div id="micMeterBar" class="h-full bg-vermilion dark:bg-vermilion-dark transition-[width] duration-75" style="width: 0%"></div>
+                                </div>
+                                <span id="micMeterPct" class="font-mono text-[10px] w-8 text-right tabular-nums text-paper-muted dark:text-graphite-muted">0%</span>
+                                <button type="button" id="btnMuteMicRec" onclick="toggleMuteMicDuringRecording()" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-[10px] font-semibold text-paper-ink dark:text-graphite-ink hover:border-vermilion active:scale-95 transition shrink-0">
+                                    <i id="muteMicIcon" data-lucide="mic" class="w-3 h-3"></i>
+                                    <span id="muteMicText">ปิดไมค์</span>
+                                </button>
+                            </div>
+                            <div id="micOffNote" class="hidden flex-1 text-[11px] text-paper-muted dark:text-graphite-muted">ปิดไมค์เครื่อง (อัดเฉพาะเสียงคนอื่นใน Teams)</div>
+                        </div>
+
+                        <!-- Silent Teams Diagnostic Tip -->
+                        <div id="teamsSilentTip" class="hidden rounded-xl px-3 py-2 bg-amber-500/10 border border-amber-500/30 text-[11px] leading-relaxed text-amber-700 dark:text-amber-300">
+                            ยังไม่พบเสียงจาก Teams (0%) — เช็ค 3 จุด: (1) โหมด "Teams เท่านั้น" อัดเฉพาะเสียงคนอื่น เสียงพูดตัวเองจะไม่เข้า (2) หากใช้แอป Teams บน Mac ให้เลือก Entire Screen + เปิด "Also share system audio" (3) ใน Teams &gt; Settings &gt; Devices ตั้ง Speaker ให้ตรงกับลำโพงหลักของ Mac
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Tactile Thumb-Zone Controls -->
@@ -843,7 +880,7 @@
         let activeExportFormat = 'line';
 
         // Recording State
-        let recordSource = 'mic'; // 'mic' | 'meeting'
+        let recordSource = 'mic'; // 'mic' | 'teams_only' | 'meeting'
         let mediaRecorder = null;
         let audioChunks = [];
         let audioStream = null;
@@ -852,6 +889,13 @@
         let micStream = null;
         let audioContext = null;
         let analyser = null;
+        let activeAudioNodes = [];
+        let tabAnalyser = null;
+        let micAnalyser = null;
+        let micGainNode = null;
+        let isMicMuted = false;
+        let peakTabLevel = 0;
+        let activeDisplaySurface = '';
         let animFrameId = null;
         let isRecording = false;
         let isPaused = false;
@@ -1301,10 +1345,10 @@
 
         function getIdleDeckHint(source) {
             if (source === 'teams_only') {
-                return 'เลือกแท็บ MS Teams แล้วเปิด "Also share tab audio" (อัดเฉพาะเสียงใน Teams ไม่เปิดไมค์เครื่อง)';
+                return 'เลือกแท็บห้องประชุม MS Teams (Share tab audio) หรือ Entire Screen (Share system audio) — อัดเฉพาะเสียงคนอื่นใน Teams';
             }
             if (source === 'meeting') {
-                return 'เลือกแท็บ MS Teams แล้วเปิด "Also share tab audio" (อัดทั้งเสียงทีม + ไมค์คุณ)';
+                return 'เลือกแท็บห้องประชุม MS Teams (Share tab audio) หรือ Entire Screen (Share system audio) — อัดทั้งเสียงทีม + ไมค์คุณ';
             }
             return 'แตะปุ่มสีส้มเพื่อเริ่มบันทึก หรือนำเข้าไฟล์เสียงจาก Voice Memos';
         }
@@ -1336,10 +1380,49 @@
             else stopRecordingAndProcess();
         }
 
+        async function acquireDisplayStream() {
+            const primary = {
+                video: true,
+                audio: {
+                    echoCancellation: false,
+                    noiseSuppression: false,
+                    autoGainControl: false,
+                    suppressLocalAudioPlayback: false,
+                    restrictOwnAudio: false
+                },
+                systemAudio: 'include',
+                windowAudio: 'system',
+                selfBrowserSurface: 'exclude'
+            };
+            try {
+                return await navigator.mediaDevices.getDisplayMedia(primary);
+            } catch (err) {
+                if (err?.name === 'NotAllowedError' || err?.name === 'AbortError') throw err;
+                try {
+                    return await navigator.mediaDevices.getDisplayMedia({
+                        video: true,
+                        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+                        systemAudio: 'include'
+                    });
+                } catch (err2) {
+                    if (err2?.name === 'NotAllowedError' || err2?.name === 'AbortError') throw err2;
+                    return await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+                }
+            }
+        }
+
         async function startRecording() {
             try {
                 let prebuiltAudioCtx = null;
                 let prebuiltAnalyser = null;
+
+                activeAudioNodes = [];
+                tabAnalyser = null;
+                micAnalyser = null;
+                micGainNode = null;
+                isMicMuted = false;
+                peakTabLevel = 0;
+                activeDisplaySurface = '';
 
                 if (recordSource === 'meeting' || recordSource === 'teams_only') {
                     if (typeof navigator.mediaDevices?.getDisplayMedia !== 'function') {
@@ -1352,15 +1435,16 @@
                     const AudioCtx = window.AudioContext || window.webkitAudioContext;
                     prebuiltAudioCtx = new AudioCtx();
                     audioContext = prebuiltAudioCtx;
+                    prebuiltAudioCtx.onstatechange = () => {
+                        if (isRecording && prebuiltAudioCtx && prebuiltAudioCtx.state === 'suspended') {
+                            prebuiltAudioCtx.resume().catch(() => {});
+                        }
+                    };
                     if (prebuiltAudioCtx.state === 'suspended') {
                         prebuiltAudioCtx.resume().catch(() => {});
                     }
 
-                    displayStream = await navigator.mediaDevices.getDisplayMedia({
-                        video: true,
-                        audio: true,
-                        systemAudio: 'include'
-                    });
+                    displayStream = await acquireDisplayStream();
 
                     const displayAudioTracks = displayStream.getAudioTracks();
                     if (displayAudioTracks.length === 0) {
@@ -1370,9 +1454,13 @@
                             prebuiltAudioCtx.close().catch(() => {});
                         }
                         audioContext = null;
-                        showToast('ไม่ได้รับเสียง! บน Mac กรุณาใช้ Chrome/Edge/Dia เลือก "Tab" ของ MS Teams และเปิด "Also share tab audio" (การเลือก Window จะไม่มีเสียง)', 'error');
+                        showToast('ไม่ได้รับเสียง! กรุณาเปิด "Also share tab audio" (ถ้าเลือก Tab) หรือ "Also share system audio" (ถ้าเลือก Entire Screen / Window) ใน Chrome', 'error');
                         return;
                     }
+
+                    activeDisplaySurface = displayStream.getVideoTracks()[0]?.getSettings()?.displaySurface
+                        || displayAudioTracks[0]?.getSettings()?.displaySurface
+                        || '';
 
                     // Keep displayStream actively consumed by a hidden muted <video> so Chromium/Dia won't drop the audio track
                     displayVideoEl = document.createElement('video');
@@ -1407,18 +1495,42 @@
                         await prebuiltAudioCtx.resume().catch(() => {});
                     }
                     prebuiltAnalyser = prebuiltAudioCtx.createAnalyser();
-                    prebuiltAnalyser.fftSize = 128;
+                    prebuiltAnalyser.fftSize = 256;
+                    prebuiltAnalyser.smoothingTimeConstant = 0.75;
+
+                    tabAnalyser = prebuiltAudioCtx.createAnalyser();
+                    tabAnalyser.fftSize = 256;
+                    tabAnalyser.smoothingTimeConstant = 0.7;
 
                     const mixedDest = prebuiltAudioCtx.createMediaStreamDestination();
 
                     const tabSource = prebuiltAudioCtx.createMediaStreamSource(new MediaStream(displayAudioTracks));
-                    tabSource.connect(mixedDest);
-                    tabSource.connect(prebuiltAnalyser);
+                    const tabGain = prebuiltAudioCtx.createGain();
+                    tabGain.gain.value = 1.0;
+
+                    tabSource.connect(tabGain);
+                    tabGain.connect(tabAnalyser);
+                    tabAnalyser.connect(mixedDest);
+                    tabAnalyser.connect(prebuiltAnalyser);
+
+                    activeAudioNodes = [tabSource, tabGain, tabAnalyser, prebuiltAnalyser, mixedDest];
 
                     if (micStream && micStream.getAudioTracks().length > 0) {
                         const micSource = prebuiltAudioCtx.createMediaStreamSource(micStream);
-                        micSource.connect(mixedDest);
-                        micSource.connect(prebuiltAnalyser);
+                        micGainNode = prebuiltAudioCtx.createGain();
+                        micGainNode.gain.value = 1.0;
+                        isMicMuted = false;
+
+                        micAnalyser = prebuiltAudioCtx.createAnalyser();
+                        micAnalyser.fftSize = 256;
+                        micAnalyser.smoothingTimeConstant = 0.7;
+
+                        micSource.connect(micGainNode);
+                        micGainNode.connect(micAnalyser);
+                        micAnalyser.connect(mixedDest);
+                        micAnalyser.connect(prebuiltAnalyser);
+
+                        activeAudioNodes.push(micSource, micGainNode, micAnalyser);
                     }
 
                     // Connect analyser -> 0-gain -> destination so Chromium/Dia actively clocks the graph
@@ -1426,13 +1538,19 @@
                     silentGain.gain.value = 0;
                     prebuiltAnalyser.connect(silentGain);
                     silentGain.connect(prebuiltAudioCtx.destination);
+                    activeAudioNodes.push(silentGain);
 
                     audioStream = mixedDest.stream;
 
                     // If user clicks "Stop sharing" in browser floating bar, auto-stop & summarize
-                    displayAudioTracks[0].addEventListener('ended', () => {
+                    const onDisplayEnded = () => {
                         if (isRecording) stopRecordingAndProcess();
-                    });
+                    };
+                    displayAudioTracks[0].addEventListener('ended', onDisplayEnded);
+                    const displayVideoTrack = displayStream.getVideoTracks()[0];
+                    if (displayVideoTrack) {
+                        displayVideoTrack.addEventListener('ended', onDisplayEnded);
+                    }
                 } else {
                     audioStream = await navigator.mediaDevices.getUserMedia({
                         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -1493,12 +1611,26 @@
                         if (activeMode === 'meeting' || activeMode === 'teams_only') {
                             const totalBytes = audioChunks.reduce((sum, c) => sum + (c?.size || 0), 0);
                             const kb = (totalBytes / 1024).toFixed(1);
-                            const ctxState = audioContext ? audioContext.state : 'none';
                             const dt = displayStream?.getAudioTracks?.()[0];
                             const trackInfo = dt ? `${dt.readyState}${dt.muted ? '/muted' : ''}` : 'no-track';
+                            const surfaceLabel = activeDisplaySurface === 'browser'
+                                ? 'TAB'
+                                : activeDisplaySurface === 'monitor'
+                                    ? 'SCREEN'
+                                    : activeDisplaySurface === 'window'
+                                        ? 'WINDOW'
+                                        : 'AUDIO';
                             const hintEl = document.getElementById('deckSubHint');
                             if (hintEl) {
-                                hintEl.textContent = `กำลังอัด (${kb} KB) • AudioCtx: ${ctxState} • TabTrack: ${trackInfo}`;
+                                hintEl.textContent = `กำลังอัด (${kb} KB) • ${surfaceLabel} • ${trackInfo}`;
+                            }
+                            const silentTipEl = document.getElementById('teamsSilentTip');
+                            if (silentTipEl) {
+                                if (elapsedSeconds >= 6 && peakTabLevel < 0.015) {
+                                    silentTipEl.classList.remove('hidden');
+                                } else if (peakTabLevel >= 0.015) {
+                                    silentTipEl.classList.add('hidden');
+                                }
                             }
                         }
                     }
@@ -1528,8 +1660,32 @@
             }
         }
 
+        function syncMuteMicButtonUI() {
+            const btn = document.getElementById('btnMuteMicRec');
+            const icon = document.getElementById('muteMicIcon');
+            const txt = document.getElementById('muteMicText');
+            if (!btn || !icon || !txt) return;
+            if (isMicMuted) {
+                btn.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-vermilion/15 dark:bg-vermilion-dark/20 border border-vermilion/40 dark:border-vermilion-dark/40 text-[10px] font-semibold text-vermilion dark:text-vermilion-dark active:scale-95 transition shrink-0';
+                icon.setAttribute('data-lucide', 'mic-off');
+                txt.textContent = 'ไมค์ปิดอยู่';
+            } else {
+                btn.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-[10px] font-semibold text-paper-ink dark:text-graphite-ink hover:border-vermilion active:scale-95 transition shrink-0';
+                icon.setAttribute('data-lucide', 'mic');
+                txt.textContent = 'ปิดไมค์';
+            }
+        }
+
+        function toggleMuteMicDuringRecording() {
+            if (!isRecording || !micGainNode) return;
+            isMicMuted = !isMicMuted;
+            micGainNode.gain.setTargetAtTime(isMicMuted ? 0 : 1, audioContext ? audioContext.currentTime : 0, 0.01);
+            syncMuteMicButtonUI();
+            lucide.createIcons();
+        }
+
         function stopRecordingAndProcess() {
-            if (!mediaRecorder || !isRecording) return;
+            if (!mediaRecorder || !isRecording || mediaRecorder.state === 'inactive') return;
             mediaRecorder.stop();
         }
 
@@ -1548,6 +1704,14 @@
             clearInterval(timerInterval);
             releaseWakeLock();
             if (animFrameId) cancelAnimationFrame(animFrameId);
+            activeAudioNodes.forEach(n => { try { n.disconnect(); } catch {} });
+            activeAudioNodes = [];
+            tabAnalyser = null;
+            micAnalyser = null;
+            micGainNode = null;
+            isMicMuted = false;
+            peakTabLevel = 0;
+            activeDisplaySurface = '';
             if (audioContext && audioContext.state !== 'closed') audioContext.close().catch(() => {});
             audioContext = null;
             analyser = null;
@@ -1568,6 +1732,20 @@
                 micStream.getTracks().forEach(t => t.stop());
                 micStream = null;
             }
+            const tabBar = document.getElementById('tabMeterBar');
+            const micBar = document.getElementById('micMeterBar');
+            const tabPct = document.getElementById('tabMeterPct');
+            const micPct = document.getElementById('micMeterPct');
+            const tabDot = document.getElementById('tabSignalDot');
+            const dualStrip = document.getElementById('dualMeterStrip');
+            const silentTip = document.getElementById('teamsSilentTip');
+            if (tabBar) tabBar.style.width = '0%';
+            if (micBar) micBar.style.width = '0%';
+            if (tabPct) tabPct.textContent = '0%';
+            if (micPct) micPct.textContent = '0%';
+            if (tabDot) tabDot.className = 'w-2 h-2 rounded-full bg-paper-muted/40 dark:bg-graphite-muted/40 shrink-0';
+            if (dualStrip) dualStrip.classList.add('hidden');
+            if (silentTip) silentTip.classList.add('hidden');
             updateTimerDisplay();
             updateRecordingUI(false, false);
             drawIdleVuBars();
@@ -1585,6 +1763,11 @@
             const pauseText = document.getElementById('pauseRecText');
             const subHint = document.getElementById('deckSubHint');
             const srcSelector = document.getElementById('recordSourceSelector');
+            const dualStrip = document.getElementById('dualMeterStrip');
+            const tabSurfaceTag = document.getElementById('tabSurfaceTag');
+            const micMeterWrap = document.getElementById('micMeterWrap');
+            const micOffNote = document.getElementById('micOffNote');
+            const silentTip = document.getElementById('teamsSilentTip');
             if (srcSelector) {
                 srcSelector.classList.toggle('opacity-50', recording);
                 srcSelector.classList.toggle('pointer-events-none', recording);
@@ -1596,6 +1779,32 @@
                 btnPause.classList.remove('hidden');
                 btnCancel.classList.remove('hidden');
                 shape.className = 'w-5 h-5 rounded-[4px] bg-white transition-all duration-150';
+
+                if (dualStrip) {
+                    if (recordSource === 'meeting' || recordSource === 'teams_only') {
+                        dualStrip.classList.remove('hidden');
+                        if (tabSurfaceTag) {
+                            tabSurfaceTag.textContent = activeDisplaySurface === 'browser'
+                                ? 'TAB'
+                                : activeDisplaySurface === 'monitor'
+                                    ? 'SCREEN'
+                                    : activeDisplaySurface === 'window'
+                                        ? 'WINDOW'
+                                        : 'AUDIO';
+                        }
+                        if (recordSource === 'meeting') {
+                            if (micMeterWrap) micMeterWrap.classList.remove('hidden');
+                            if (micOffNote) micOffNote.classList.add('hidden');
+                            syncMuteMicButtonUI();
+                        } else {
+                            if (micMeterWrap) micMeterWrap.classList.add('hidden');
+                            if (micOffNote) micOffNote.classList.remove('hidden');
+                        }
+                    } else {
+                        dualStrip.classList.add('hidden');
+                        if (silentTip) silentTip.classList.add('hidden');
+                    }
+                }
 
                 if (paused) {
                     ledDot.className = 'w-2 h-2 rounded-full bg-amber-500';
@@ -1625,6 +1834,8 @@
                 idleSpec.classList.remove('hidden');
                 btnPause.classList.add('hidden');
                 btnCancel.classList.add('hidden');
+                if (dualStrip) dualStrip.classList.add('hidden');
+                if (silentTip) silentTip.classList.add('hidden');
                 shape.className = 'w-5 h-5 rounded-full bg-white transition-all duration-150';
                 ledDot.className = 'w-2 h-2 rounded-full bg-paper-muted/40 dark:bg-graphite-muted/40';
                 ledLabel.textContent = 'STANDBY';
@@ -1667,6 +1878,18 @@
             }
         }
 
+        function computeRmsLevel(node, buf) {
+            node.getByteTimeDomainData(buf);
+            let sumSq = 0;
+            for (let i = 0; i < buf.length; i++) {
+                const v = (buf[i] - 128) / 128;
+                sumSq += v * v;
+            }
+            const rms = Math.sqrt(sumSq / buf.length);
+            const pct = Math.min(100, Math.round(Math.pow(rms * 4.5, 0.75) * 100));
+            return { rms, pct };
+        }
+
         async function startVuVisualizer(stream, prebuiltCtx = null, prebuiltAnalyser = null) {
             if (prebuiltCtx && prebuiltAnalyser) {
                 audioContext = prebuiltCtx;
@@ -1679,13 +1902,24 @@
                 }
                 const source = audioContext.createMediaStreamSource(stream);
                 analyser = audioContext.createAnalyser();
-                analyser.fftSize = 128;
+                analyser.fftSize = 256;
+                analyser.smoothingTimeConstant = 0.75;
                 source.connect(analyser);
+                activeAudioNodes = [source, analyser];
             }
 
             const canvas = document.getElementById('vuCanvas');
             const ctx = canvas.getContext('2d');
             const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            const tabTimeBuf = tabAnalyser ? new Uint8Array(tabAnalyser.fftSize) : null;
+            const micTimeBuf = micAnalyser ? new Uint8Array(micAnalyser.fftSize) : null;
+
+            const tabBarEl = document.getElementById('tabMeterBar');
+            const tabPctEl = document.getElementById('tabMeterPct');
+            const tabDotEl = document.getElementById('tabSignalDot');
+            const silentTipEl = document.getElementById('teamsSilentTip');
+            const micBarEl = document.getElementById('micMeterBar');
+            const micPctEl = document.getElementById('micMeterPct');
 
             function draw() {
                 if (!isRecording) return;
@@ -1709,12 +1943,35 @@
                 }
 
                 analyser.getByteFrequencyData(dataArray);
+                const usableBins = Math.min(dataArray.length, 48);
                 for (let i = 0; i < bars; i++) {
-                    const val = dataArray[Math.floor((i / bars) * dataArray.length)] || 0;
-                    const ratio = Math.max(0.08, val / 255);
+                    const val = dataArray[Math.floor((i / bars) * usableBins)] || 0;
+                    const boosted = Math.min(1, (val / 255) * 1.35);
+                    const ratio = Math.max(0.08, boosted);
                     const barH = ratio * (h * 0.88);
                     ctx.fillStyle = ratio > 0.72 ? (isDark ? '#FF542E' : '#E8451E') : (isDark ? '#ECE9E0' : '#181816');
                     ctx.fillRect(i * (barW + gap), (h - barH) / 2, barW, barH);
+                }
+
+                if (tabAnalyser && tabTimeBuf) {
+                    const { rms, pct } = computeRmsLevel(tabAnalyser, tabTimeBuf);
+                    if (rms > peakTabLevel) peakTabLevel = rms;
+                    if (tabBarEl) tabBarEl.style.width = `${pct}%`;
+                    if (tabPctEl) tabPctEl.textContent = `${pct}%`;
+                    if (tabDotEl) {
+                        tabDotEl.className = pct > 3
+                            ? 'w-2 h-2 rounded-full bg-sage shrink-0'
+                            : 'w-2 h-2 rounded-full bg-paper-muted/40 dark:bg-graphite-muted/40 shrink-0';
+                    }
+                    if (silentTipEl && peakTabLevel >= 0.015) {
+                        silentTipEl.classList.add('hidden');
+                    }
+                }
+
+                if (micAnalyser && micTimeBuf) {
+                    const { pct } = computeRmsLevel(micAnalyser, micTimeBuf);
+                    if (micBarEl) micBarEl.style.width = `${pct}%`;
+                    if (micPctEl) micPctEl.textContent = `${pct}%`;
                 }
             }
             draw();
