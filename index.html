@@ -1474,6 +1474,17 @@
                     if (!isPaused) {
                         elapsedSeconds++;
                         updateTimerDisplay();
+                        if (activeMode === 'meeting' || activeMode === 'teams_only') {
+                            const totalBytes = audioChunks.reduce((sum, c) => sum + (c?.size || 0), 0);
+                            const kb = (totalBytes / 1024).toFixed(1);
+                            const ctxState = audioContext ? audioContext.state : 'none';
+                            const dt = displayStream?.getAudioTracks?.()[0];
+                            const trackInfo = dt ? `${dt.readyState}${dt.muted ? '/muted' : ''}` : 'no-track';
+                            const hintEl = document.getElementById('deckSubHint');
+                            if (hintEl) {
+                                hintEl.textContent = `กำลังอัด (${kb} KB) • AudioCtx: ${ctxState} • TabTrack: ${trackInfo}`;
+                            }
+                        }
                     }
                 }, 1000);
             } catch (err) {
