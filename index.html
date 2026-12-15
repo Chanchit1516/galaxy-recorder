@@ -1334,7 +1334,7 @@
 
                     displayStream = await navigator.mediaDevices.getDisplayMedia({
                         video: true,
-                        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+                        audio: true,
                         systemAudio: 'include'
                     });
 
@@ -1342,7 +1342,7 @@
                     if (displayAudioTracks.length === 0) {
                         displayStream.getTracks().forEach(t => t.stop());
                         displayStream = null;
-                        showToast('ไม่ได้รับเสียงจาก MS Teams กรุณาติ๊ก "Share tab audio" หรือ "Share system audio" ตอนเลือกหน้าจอ', 'error');
+                        showToast('ไม่ได้รับเสียง! บน Mac กรุณาใช้ Chrome/Edge เลือก "Tab" ของ MS Teams และเปิด "Also share tab audio" (การเลือก Window จะไม่มีเสียง)', 'error');
                         return;
                     }
 
