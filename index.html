@@ -333,7 +333,7 @@
                             <i data-lucide="upload" class="w-4 h-4"></i>
                             <span>นำเข้าไฟล์</span>
                         </label>
-                        <input type="file" id="audioFileInput" accept="audio/*,.m4a,.mp3,.wav,.ogg,.flac,.webm,.aac,.monobrief" class="hidden" onchange="handleFileImport(event)">
+                        <input type="file" id="audioFileInput" class="sr-only" onchange="handleFileImport(event)">
 
                         <button id="btnPauseRec" onclick="togglePauseRecording()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold active:scale-95 transition">
                             <i id="pauseRecIcon" data-lucide="pause" class="w-4 h-4"></i>
@@ -2370,6 +2370,10 @@
             }
 
             let mimeType = file.type;
+            if (mimeType && !mimeType.startsWith('audio/') && !mimeType.startsWith('video/') && mimeType !== 'application/octet-stream') {
+                showToast('กรุณาเลือกไฟล์เสียง (.m4a, .mp3, .wav, .webm) หรือไฟล์ .monobrief', 'error');
+                return;
+            }
             if (!mimeType) {
                 const ext = file.name.split('.').pop().toLowerCase();
                 const map = { m4a: 'audio/mp4', mp4: 'audio/mp4', mp3: 'audio/mp3', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', webm: 'audio/webm', aac: 'audio/aac' };
