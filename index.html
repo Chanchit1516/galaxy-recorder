@@ -333,7 +333,7 @@
                             <i data-lucide="upload" class="w-4 h-4"></i>
                             <span>นำเข้าไฟล์</span>
                         </label>
-                        <input type="file" id="audioFileInput" class="sr-only" onchange="handleFileImport(event)">
+                        <input type="file" id="audioFileInput" multiple class="sr-only" onchange="handleFileImport(event)">
 
                         <button id="btnPauseRec" onclick="togglePauseRecording()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold active:scale-95 transition">
                             <i id="pauseRecIcon" data-lucide="pause" class="w-4 h-4"></i>
@@ -2243,6 +2243,10 @@
             const centralDir = [];
             let offset = 0;
 
+            const now = new Date();
+            const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+            const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
             for (const entry of entries) {
                 const nameBytes = enc.encode(entry.name);
                 const crc = crc32Bytes(entry.data);
@@ -2254,6 +2258,8 @@
                 lv.setUint16(4, 20, true);
                 lv.setUint16(6, 0x0800, true); // UTF-8 flag
                 lv.setUint16(8, 0, true);      // STORE
+                lv.setUint16(10, dosTime, true);
+                lv.setUint16(12, dosDate, true);
                 lv.setUint32(14, crc, true);
                 lv.setUint32(18, size, true);
                 lv.setUint32(22, size, true);
@@ -2269,6 +2275,8 @@
                 cv.setUint16(6, 20, true);
                 cv.setUint16(8, 0x0800, true);
                 cv.setUint16(10, 0, true);
+                cv.setUint16(12, dosTime, true);
+                cv.setUint16(14, dosDate, true);
                 cv.setUint32(16, crc, true);
                 cv.setUint32(20, size, true);
                 cv.setUint32(24, size, true);
@@ -2484,11 +2492,88 @@
             }
         }
 
-        async function handleFileImport(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            event.target.value = '';
+        async function importUnzippedBriefAndAudio(jsonFile, audioFile) {
+            try {
+                const text = await jsonFile.text();
+                const meta = JSON.parse(text);
+                if (!meta || !meta.summaryData) {
+                    throw new Error('ไฟล์ JSON นี้ไม่ใช่ข้อมูลสรุปจาก MONO BRIEF');
+                }
 
+                const noteId = meta.id || ('pkg_' + Date.now());
+                let audioBlob = null;
+                let audioBuffer = null;
+                let audioStoredInOPFS = false;
+
+                if (audioFile && audioFile.size > 0) {
+                    const mime = meta.audioMimeType || audioFile.type || 'audio/webm';
+                    audioBlob = new Blob([audioFile], { type: mime });
+                    const objectUrl = URL.createObjectURL(audioBlob);
+                    inMemoryAudioMap.set(noteId, { blob: audioBlob, objectUrl });
+
+                    if (audioBlob.size <= MAX_IDB_AUDIO_BYTES) {
+                        try { audioBuffer = await audioBlob.arrayBuffer(); } catch {}
+                    } else {
+                        audioStoredInOPFS = await saveAudioToOPFS(noteId, audioBlob);
+                    }
+                }
+
+                const importedNote = {
+                    id: noteId,
+                    title: meta.title || 'บันทึกที่นำเข้า',
+                    createdAt: meta.createdAt || Date.now(),
+                    durationSeconds: meta.durationSeconds || 0,
+                    template: meta.template || 'meeting',
+                    glossary: meta.glossary || '',
+                    audioBuffer: audioBuffer,
+                    audioMimeType: meta.audioMimeType || audioBlob?.type || '',
+                    audioFileName: meta.audioFileName || audioFile?.name || '',
+                    audioStoredInOPFS: audioStoredInOPFS,
+                    fileUri: null,
+                    fileUriExpiresAt: null,
+                    summaryData: meta.summaryData,
+                    speakerMap: meta.speakerMap || {},
+                    actionStates: Array.isArray(meta.actionStates)
+                        ? meta.actionStates
+                        : (meta.summaryData.actionItems || []).map(() => false),
+                    qaHistory: [],
+                    sharedFromLink: true
+                };
+
+                allNotesCache = [importedNote, ...allNotesCache.filter(n => n.id !== noteId)];
+                await dbPutNote(importedNote).catch(() => {});
+                await refreshHistoryList().catch(() => {});
+                await openWorkspace(importedNote.id);
+                showToast(
+                    audioBlob
+                        ? 'นำเข้าสรุป + คลิปเสียงเรียบร้อยแล้ว'
+                        : 'นำเข้าสรุปเรียบร้อยแล้ว (ไม่มีคลิปเสียงแนบ)',
+                    'success'
+                );
+            } catch (err) {
+                console.error('Import JSON+Audio error:', err);
+                showToast(`นำเข้าไม่สำเร็จ: ${err.message}`, 'error');
+            }
+        }
+
+        async function handleFileImport(event) {
+            const files = Array.from(event.target.files || []);
+            event.target.value = '';
+            if (files.length === 0) return;
+
+            // Check if any file is brief.json (from iPhone auto-unzipped folder)
+            const jsonFile = files.find(f => f.name.toLowerCase().endsWith('.json') || f.type === 'application/json');
+            if (jsonFile) {
+                const audioFile = files.find(f => f !== jsonFile && (
+                    f.type.startsWith('audio/') ||
+                    f.type.startsWith('video/') ||
+                    /\.(m4a|mp4|mp3|wav|ogg|flac|webm|aac)$/i.test(f.name)
+                )) || null;
+                await importUnzippedBriefAndAudio(jsonFile, audioFile);
+                return;
+            }
+
+            const file = files[0];
             if (file.size > 2 * 1024 * 1024 * 1024) {
                 showToast('ไฟล์มีขนาดเกินขีดจำกัด 2 GB', 'error');
                 return;
@@ -2512,7 +2597,7 @@
 
             let mimeType = file.type;
             if (mimeType && !mimeType.startsWith('audio/') && !mimeType.startsWith('video/') && mimeType !== 'application/octet-stream') {
-                showToast('กรุณาเลือกไฟล์เสียง (.m4a, .mp3, .wav, .webm) หรือไฟล์ .monobrief.zip', 'error');
+                showToast('กรุณาเลือกไฟล์เสียง (.m4a, .mp3, .wav, .webm), ไฟล์ .zip หรือ brief.json', 'error');
                 return;
             }
             if (!mimeType) {
