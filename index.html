@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>MONO // VOICE BRIEF</title>
+    <title>Galaxy Recorder</title>
 
     <!-- iOS PWA Meta Tags -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="MONO BRIEF">
+    <meta name="apple-mobile-web-app-title" content="Galaxy Recorder">
     <meta name="theme-color" content="#F3F1EA" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
 
@@ -154,7 +154,7 @@
         <header class="sticky top-0 z-30 bg-paper-bg/92 dark:bg-graphite-bg/92 backdrop-blur-md px-4 py-3 flex items-center justify-between border-b border-paper-border dark:border-graphite-border">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-vermilion dark:bg-vermilion-dark inline-block"></span>
-                <span class="font-mono text-sm font-bold tracking-wider uppercase">MONO // VOICE BRIEF</span>
+                <span class="font-mono text-sm font-bold tracking-wider uppercase">Galaxy Recorder</span>
             </div>
 
             <div class="flex items-center gap-1.5">
@@ -2673,7 +2673,7 @@
                 const text = await jsonFile.text();
                 const meta = JSON.parse(text);
                 if (!meta || !meta.summaryData) {
-                    throw new Error('ไฟล์ JSON นี้ไม่ใช่ข้อมูลสรุปจาก MONO BRIEF');
+                    throw new Error('ไฟล์ JSON นี้ไม่ใช่ข้อมูลสรุปจาก Galaxy Recorder');
                 }
 
                 const noteId = meta.id || ('pkg_' + Date.now());
@@ -3385,7 +3385,7 @@
                 ? `\nบริบทและศัพท์เฉพาะที่ผู้ใช้ระบุ (ให้สะกดชื่อคนและคำเหล่านี้ให้ถูกต้องตามนี้): ${glossaryText}\n`
                 : '';
 
-            return `คุณคือบรรณาธิการถอดเสียงและสรุปบทสนทนาระดับมืออาชีพ (MONO // VOICE BRIEF)
+            return `คุณคือบรรณาธิการถอดเสียงและสรุปบทสนทนาระดับมืออาชีพ (Galaxy Recorder)
 ${tpl.instruction}${glossaryBlock}
 กฎเหล็ก (ห้ามฝ่าฝืน):
 1. กระชับ ไม่เวิ้นเว้อ ห้ามเกริ่นนำ (เช่น "จากการฟังไฟล์เสียงพบว่า...") ให้เข้าประเด็นทันที
@@ -3760,7 +3760,7 @@ ${tpl.instruction}${glossaryBlock}
                 : durMin >= 20 ? '4–7 ข้อ'
                 : '3–5 ข้อ';
 
-            return `คุณคือบรรณาธิการสรุปการประชุมระดับมืออาชีพ (MONO // VOICE BRIEF)
+            return `คุณคือบรรณาธิการสรุปการประชุมระดับมืออาชีพ (Galaxy Recorder)
 ${tpl.instruction}${glossaryBlock}
 ความยาวการประชุม: ~${durMin} นาที (00:00 ถึง ${endLabel})
 
@@ -4554,7 +4554,7 @@ ${compactTranscript}`;
                 const payload = {
                     systemInstruction: {
                         parts: [{
-                            text: `คุณคือผู้ช่วยตอบคำถามจากบันทึกการประชุม (MONO // VOICE BRIEF)
+                            text: `คุณคือผู้ช่วยตอบคำถามจากบันทึกการประชุม (Galaxy Recorder)
 กฎการตอบ:
 1. ตอบเป็นภาษาไทยที่สั้น กระชับ ตรงประเด็น อิงจากข้อมูลในบทสนทนาเท่านั้น ห้ามมโนเอง
 2. ทุกครั้งที่อ้างอิงข้อมูลจากบทสนทนา ให้แนบเวลาในรูปแบบ [MM:SS] เช่น [04:15] เสมอ เพื่อให้ผู้ใช้กดข้ามไปฟังเสียงได้
