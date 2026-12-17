@@ -3649,8 +3649,11 @@ ${tpl.instruction}${glossaryBlock}
                     setProcessingStep(2, 0, `Stage 1: ถอดเสียงช่วงที่ ${wIdx + 1}/${windows.length} (${winSpec.startLabel} - ${winSpec.endLabel})...`);
                 }
 
+                const targetEndSec = winSpec ? winSpec.endSec : (Number(durationSeconds) || 0);
+                const targetEndLabel = targetEndSec > 0 ? formatDuration(targetEndSec) : 'จบคลิป';
                 let passPrompt = buildStage1Prompt(glossaryText, winSpec, continuityCard);
-                let maxContinue = 2;
+                let maxContinue = Math.min(8, Math.max(3, Math.ceil((targetEndSec || 3600) / 1500)));
+                let prevLastSec = winSpec ? winSpec.startSec : -1;
 
                 while (maxContinue >= 0) {
                     const genCfg = { responseMimeType: 'text/plain' };
@@ -3672,11 +3675,24 @@ ${tpl.instruction}${glossaryBlock}
                     const parsedSoFar = parseCompactTranscript(combinedRaw);
                     const regTail = Object.entries(parsedSoFar.speakerRegistry).map(([k, v]) => `@${k}=${v}`);
                     const lastLines = parsedSoFar.transcript.slice(-3).map(t => `${t.timestamp}|${t.speaker}|${t.text}`);
-                    continuityCard = [...regTail, ...lastLines].join('\n');
+                    const lastEntry = parsedSoFar.transcript[parsedSoFar.transcript.length - 1];
+                    const lastSec = lastEntry ? (Number(lastEntry.seconds) || 0) : prevLastSec;
+                    const lastTs = lastEntry ? lastEntry.timestamp : '00:00';
 
-                    if (cand?.finishReason === 'MAX_TOKENS' && maxContinue > 0 && lastLines.length > 0) {
+                    const hitMaxTokens = cand?.finishReason === 'MAX_TOKENS';
+                    const stoppedTooEarly = targetEndSec > 0 && lastSec < (targetEndSec - 90);
+                    const madeProgress = lastSec > (prevLastSec + 20);
+
+                    continuityCard = [
+                        ...regTail,
+                        ...lastLines,
+                        `(เวลาล่าสุดคือ ${lastTs} จากทั้งหมด ${targetEndLabel} — กรุณาถอดเสียงต่อจาก ${lastTs} จนถึง ${targetEndLabel} ห้ามหยุดก่อนจบช่วงและห้ามทวนซ้ำ)`
+                    ].join('\n');
+
+                    if ((hitMaxTokens || stoppedTooEarly) && maxContinue > 0 && lastLines.length > 0 && madeProgress) {
+                        prevLastSec = lastSec;
                         maxContinue--;
-                        setProcessingStep(2, 0, `Stage 1: ถอดเสียงต่ออัตโนมัติ (จาก ${parsedSoFar.transcript[parsedSoFar.transcript.length - 1].timestamp})...`);
+                        setProcessingStep(2, 0, `Stage 1: ถอดเสียงต่ออัตโนมัติ (จาก ${lastTs} → ${targetEndLabel})...`);
                         passPrompt = buildStage1Prompt(glossaryText, winSpec, continuityCard);
                     } else {
                         break;
