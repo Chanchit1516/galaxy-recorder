@@ -747,18 +747,38 @@
             </div>
 
             <!-- Stage 1 Model Setting (Shown in Two-Stage) -->
-            <div id="stage1SettingsBox" class="space-y-2 p-3 rounded-xl bg-paper-bg/70 dark:bg-graphite-bg/70 border border-paper-border dark:border-graphite-border">
-                <label for="stage1ModelInput" class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">STAGE 1 // ASR &amp; DIARIZATION MODEL</label>
-                <input type="text" id="stage1ModelInput" placeholder="gemini-3.5-flash-lite" class="w-full px-3 py-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-xs focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
-                <div class="flex flex-wrap gap-1.5">
-                    <button type="button" onclick="pickStage1Chip('gemini-3.5-flash-lite')" class="px-2 py-1 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-3.5-flash-lite</button>
-                    <button type="button" onclick="pickStage1Chip('gemini-2.5-flash-lite')" class="px-2 py-1 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-2.5-flash-lite</button>
-                    <button type="button" onclick="pickStage1Chip('gemini-2.5-flash')" class="px-2 py-1 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-2.5-flash</button>
+            <div id="stage1SettingsBox" class="space-y-2.5 p-3 rounded-xl bg-paper-bg/70 dark:bg-graphite-bg/70 border border-paper-border dark:border-graphite-border">
+                <div class="flex items-center justify-between">
+                    <label class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">STAGE 1 // ASR &amp; DIARIZATION</label>
+                    <span class="text-[10px] text-paper-muted dark:text-graphite-muted font-mono">ถอดเสียง + แยกผู้พูด</span>
                 </div>
-                <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer select-none">
-                    <span class="text-[11px] font-medium">ปิด Thinking Stage 1 (budget=0 / ประหยัดสุด)</span>
-                    <input type="checkbox" id="stage1ThinkOffToggle" class="w-4 h-4 rounded accent-[#2F6F4E]">
-                </label>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" onclick="selectStage1Provider('gemini')" data-s1prov-btn="gemini" class="s1prov-btn py-2 rounded-lg text-xs font-semibold border border-paper-border dark:border-graphite-border">Gemini (ถูกสุด)</button>
+                    <button type="button" onclick="selectStage1Provider('assemblyai')" data-s1prov-btn="assemblyai" class="s1prov-btn py-2 rounded-lg text-xs font-semibold border border-paper-border dark:border-graphite-border">AssemblyAI (แยกเสียงแม่น)</button>
+                </div>
+
+                <!-- Gemini Stage 1 Options -->
+                <div id="stage1GeminiBox" class="space-y-2">
+                    <input type="text" id="stage1ModelInput" placeholder="gemini-3.5-flash-lite" class="w-full px-3 py-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-xs focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="pickStage1Chip('gemini-3.5-flash-lite')" class="px-2 py-1 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-3.5-flash-lite</button>
+                        <button type="button" onclick="pickStage1Chip('gemini-2.5-flash-lite')" class="px-2 py-1 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-2.5-flash-lite</button>
+                        <button type="button" onclick="pickStage1Chip('gemini-3.8-flash')" class="px-2 py-1 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-[10px] hover:border-vermilion transition">gemini-3.8-flash</button>
+                    </div>
+                    <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer select-none">
+                        <span class="text-[11px] font-medium">ปิด Thinking Stage 1 (budget=0 / ประหยัดสุด)</span>
+                        <input type="checkbox" id="stage1ThinkOffToggle" class="w-4 h-4 rounded accent-[#2F6F4E]">
+                    </label>
+                </div>
+
+                <!-- AssemblyAI Stage 1 Options -->
+                <div id="stage1AssemblyAiBox" class="hidden space-y-2">
+                    <label for="assemblyAiKeyInput" class="font-mono text-[10px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">ASSEMBLYAI API KEY (Universal-2 + Diarization)</label>
+                    <input type="password" id="assemblyAiKeyInput" placeholder="วาง AssemblyAI API Key..." class="w-full px-3 py-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-xs focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
+                    <p class="text-[11px] text-paper-muted dark:text-graphite-muted leading-relaxed">
+                        ใช้ <code class="font-mono">universal-2</code> (<code class="font-mono">th</code>) + Speaker Diarization (~฿5.87/ชม. คิดตามวินาที · สมัครฟรีที่ <code class="font-mono">assemblyai.com</code> รับเครดิต $50) หากใส่รายชื่อผู้เข้าประชุม ระบบจะช่วยจับคู่ชื่อจริงให้อัตโนมัติ
+                    </p>
+                </div>
             </div>
 
             <!-- Stage 2 / Main Model ID Setting -->
@@ -1002,8 +1022,11 @@
         const LS_PIPELINE_MODE = 'mono_brief_pipeline_mode';
         const LS_STAGE1_MODEL = 'mono_brief_stage1_model';
         const LS_STAGE1_THINK_OFF = 'mono_brief_stage1_think_off';
+        const LS_STAGE1_PROVIDER = 'mono_brief_stage1_provider';
+        const LS_ASSEMBLYAI_KEY = 'mono_brief_assemblyai_key';
         const LS_FALLBACK_NOTES = 'mono_brief_notes_fallback_v2';
         const DEFAULT_PIPELINE_MODE = 'two_stage';
+        const DEFAULT_STAGE1_PROVIDER = 'gemini';
         const DEFAULT_STAGE1_MODEL = 'gemini-3.5-flash-lite';
         const DEFAULT_MODEL_ID = 'gemini-4-hydrogen';
         const DEFAULT_THINKING_LEVEL = 'low';
@@ -1176,6 +1199,15 @@
             return (m === 'single_stage' || m === 'two_stage') ? m : DEFAULT_PIPELINE_MODE;
         }
 
+        function getStage1Provider() {
+            const p = localStorage.getItem(LS_STAGE1_PROVIDER);
+            return (p === 'assemblyai' || p === 'gemini') ? p : DEFAULT_STAGE1_PROVIDER;
+        }
+
+        function getAssemblyAiApiKey() {
+            return (localStorage.getItem(LS_ASSEMBLYAI_KEY) || '').trim();
+        }
+
         function getStage1ModelId() {
             return (localStorage.getItem(LS_STAGE1_MODEL) || DEFAULT_STAGE1_MODEL).trim() || DEFAULT_STAGE1_MODEL;
         }
@@ -1200,6 +1232,26 @@
 
         let pendingThinkingLevel = DEFAULT_THINKING_LEVEL;
         let pendingPipelineMode = DEFAULT_PIPELINE_MODE;
+        let pendingStage1Provider = DEFAULT_STAGE1_PROVIDER;
+
+        function selectStage1Provider(provider) {
+            pendingStage1Provider = provider === 'assemblyai' ? 'assemblyai' : 'gemini';
+            updateStage1ProviderButtonsUI();
+        }
+
+        function updateStage1ProviderButtonsUI() {
+            document.querySelectorAll('.s1prov-btn').forEach(btn => {
+                const active = btn.dataset.s1provBtn === pendingStage1Provider;
+                btn.className = active
+                    ? 's1prov-btn py-2 rounded-lg text-xs font-semibold bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg border border-paper-ink dark:border-graphite-ink'
+                    : 's1prov-btn py-2 rounded-lg text-xs font-semibold border border-paper-border dark:border-graphite-border text-paper-muted dark:text-graphite-muted';
+            });
+            const isAai = pendingStage1Provider === 'assemblyai';
+            const gBox = document.getElementById('stage1GeminiBox');
+            const aBox = document.getElementById('stage1AssemblyAiBox');
+            if (gBox) gBox.classList.toggle('hidden', isAai);
+            if (aBox) aBox.classList.toggle('hidden', !isAai);
+        }
 
         function selectPipelineMode(mode) {
             pendingPipelineMode = mode === 'single_stage' ? 'single_stage' : 'two_stage';
@@ -1316,6 +1368,13 @@
 
         function computeStageCostUsd(modelId, usageMeta, isAudioStage = false) {
             if (!usageMeta) return 0;
+            if (usageMeta.provider === 'assemblyai' || String(modelId || '').startsWith('assemblyai')) {
+                const audioUsd = ((Number(usageMeta.audioDurationSeconds) || 0) / 3600) * 0.17; // $0.15/hr Universal-2 + $0.02/hr Diarization
+                const extraPromptTok = usageMeta.promptTokenCount || 0;
+                const extraCandTok = (usageMeta.candidatesTokenCount || 0) + (usageMeta.thoughtsTokenCount || 0);
+                const extraUsd = (extraPromptTok / 1e6) * 0.30 + (extraCandTok / 1e6) * 2.50;
+                return audioUsd + extraUsd;
+            }
             const promptTok = usageMeta.promptTokenCount || 0;
             const { textInRate, audioInRate, outRate } = estimateModelRatesUsdPer1M(modelId, promptTok);
             let audioTok = usageMeta.audioInputTokens || 0;
@@ -1354,7 +1413,10 @@
             const el = document.getElementById('activeModelTag');
             if (!el) return;
             if (getPipelineMode() === 'two_stage') {
-                el.textContent = `2-STAGE: ${shortModelName(getStage1ModelId())} → ${shortModelName(getActiveModelId())} · ${getActiveThinkingLevel()}`;
+                const s1Label = getStage1Provider() === 'assemblyai'
+                    ? 'assemblyai'
+                    : shortModelName(getStage1ModelId());
+                el.textContent = `2-STAGE: ${s1Label} → ${shortModelName(getActiveModelId())} · ${getActiveThinkingLevel()}`;
             } else {
                 el.textContent = `1-STAGE: ${shortModelName(getActiveModelId())} · ${getActiveThinkingLevel()}`;
             }
@@ -4170,6 +4232,258 @@ ${tpl.instruction}${glossaryBlock}
             };
         }
 
+        function parseKeytermsForAssemblyAi(glossaryText) {
+            if (!glossaryText) return [];
+            const seen = new Set();
+            const terms = [];
+            for (const raw of String(glossaryText).split(/[,\n;|/]+/)) {
+                const t = raw.trim();
+                if (!t || t.length > 50) continue;
+                const wordCount = t.split(/\s+/).length;
+                if (wordCount > 6) continue;
+                const low = t.toLowerCase();
+                if (seen.has(low)) continue;
+                seen.add(low);
+                terms.push(t);
+                if (terms.length >= 200) break;
+            }
+            return terms;
+        }
+
+        async function inferAssemblyAiSpeakerNames(transcript, glossaryText, geminiApiKey, modelId) {
+            if (!glossaryText || !geminiApiKey || !Array.isArray(transcript) || !transcript.length) {
+                return { map: {}, usage: null };
+            }
+            const speakers = [];
+            const sampleLines = [];
+            const counts = {};
+            for (const item of transcript) {
+                const spk = item.speaker;
+                if (!counts[spk]) {
+                    counts[spk] = 0;
+                    speakers.push(spk);
+                }
+                if (counts[spk] < 12 && sampleLines.length < 60) {
+                    sampleLines.push(`[${item.timestamp}] ${spk}: ${item.text.slice(0, 140)}`);
+                    counts[spk]++;
+                }
+            }
+            if (!speakers.length) return { map: {}, usage: null };
+
+            const prompt = `จากรายชื่อ/ศัพท์เฉพาะที่ผู้ใช้ระบุ:
+${glossaryText}
+
+และตัวอย่างบทสนทนาที่ระบบแยกผู้พูดอัตโนมัติได้เป็น ${speakers.join(', ')}:
+${sampleLines.join('\n')}
+
+จงจับคู่รหัสผู้พูด (${speakers.join(', ')}) กับ "ชื่อคนจริง" จากรายชื่อด้านบน เฉพาะเมื่อมีหลักฐานชัดเจนในบทสนทนา (เช่น แนะนำตัว, เรียกชื่อตัวเอง, หรือถูกคนอื่นเรียกชื่อในบริบทนั้น)
+หากไม่แน่ใจว่าคนไหนคือใคร ให้คงค่าเดิมไว้ (เช่น "ผู้พูด A" -> "ผู้พูด A") ห้ามเดามั่ว
+ตอบเป็น JSON object รูปแบบ {"mappings": [{"raw": "ผู้พูด A", "name": "ชื่อจริงหรือค่าเดิม"}]}`;
+
+            try {
+                const payload = {
+                    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        responseSchema: {
+                            type: 'OBJECT',
+                            properties: {
+                                mappings: {
+                                    type: 'ARRAY',
+                                    items: {
+                                        type: 'OBJECT',
+                                        properties: {
+                                            raw: { type: 'STRING' },
+                                            name: { type: 'STRING' }
+                                        },
+                                        required: ['raw', 'name']
+                                    }
+                                }
+                            },
+                            required: ['mappings']
+                        }
+                    }
+                };
+                const targetModel = modelId || 'gemini-3.5-flash-lite';
+                const { json, usage } = await callGeminiWithThinkingFallback(targetModel, geminiApiKey, payload, 60000);
+                const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const parsed = JSON.parse(rawText);
+                const map = {};
+                for (const m of (parsed?.mappings || [])) {
+                    const r = String(m?.raw || '').trim();
+                    const n = String(m?.name || '').trim();
+                    if (r && n && speakers.includes(r)) {
+                        map[r] = n;
+                    }
+                }
+                return { map, usage };
+            } catch (e) {
+                console.warn('Speaker name inference skipped:', e);
+                return { map: {}, usage: null };
+            }
+        }
+
+        async function runAssemblyAiStage1(blob, durationSeconds, glossaryText, assemblyAiKey, geminiApiKey, stage2Model, onStepUpdate) {
+            if (!assemblyAiKey) {
+                throw new Error('ยังไม่ได้ใส่ AssemblyAI API Key ใน Settings');
+            }
+            const report = (step, pct, msg) => {
+                if (typeof onStepUpdate === 'function') onStepUpdate(step, pct, msg);
+            };
+
+            // 1. Upload audio directly to AssemblyAI
+            report(1, 25, `AssemblyAI: กำลังอัปโหลดเสียง (${(blob.size / (1024 * 1024)).toFixed(1)} MB)...`);
+            const upRes = await fetch('https://api.assemblyai.com/v2/upload', {
+                method: 'POST',
+                headers: {
+                    'Authorization': assemblyAiKey,
+                    'Content-Type': 'application/octet-stream'
+                },
+                body: blob
+            });
+            if (!upRes.ok) {
+                const errBody = await upRes.text().catch(() => '');
+                throw new Error(`AssemblyAI Upload ล้มเหลว (${upRes.status}): ${errBody.slice(0, 160)}`);
+            }
+            const upJson = await upRes.json();
+            const uploadUrl = upJson?.upload_url;
+            if (!uploadUrl) {
+                throw new Error('AssemblyAI ไม่ได้ส่ง upload_url กลับมา');
+            }
+            report(1, 100, 'อัปโหลดเข้า AssemblyAI สำเร็จ');
+
+            // 2. Submit transcription job (Universal-2 Thai + Speaker Diarization)
+            report(2, 10, 'AssemblyAI: กำลังส่งคำขอถอดเสียง & แยกผู้พูด (Universal-2)...');
+            const keyterms = parseKeytermsForAssemblyAi(glossaryText);
+            const submitBody = {
+                audio_url: uploadUrl,
+                speech_models: ['universal-2'],
+                language_code: 'th',
+                speaker_labels: true
+            };
+            if (keyterms.length > 0) {
+                submitBody.keyterms_prompt = keyterms;
+            }
+            const subRes = await fetch('https://api.assemblyai.com/v2/transcript', {
+                method: 'POST',
+                headers: {
+                    'Authorization': assemblyAiKey,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(submitBody)
+            });
+            if (!subRes.ok) {
+                const errBody = await subRes.text().catch(() => '');
+                throw new Error(`AssemblyAI Submit ล้มเหลว (${subRes.status}): ${errBody.slice(0, 180)}`);
+            }
+            const subJson = await subRes.json();
+            const transcriptId = subJson?.id;
+            if (!transcriptId) {
+                throw new Error('AssemblyAI ไม่ได้ส่ง transcript id กลับมา');
+            }
+
+            // 3. Poll until completed or error
+            const pollStart = Date.now();
+            const maxPollMs = 30 * 60 * 1000;
+            let resultJson = null;
+            while (Date.now() - pollStart < maxPollMs) {
+                await new Promise(r => setTimeout(r, 3500));
+                const pollRes = await fetch(`https://api.assemblyai.com/v2/transcript/${transcriptId}`, {
+                    method: 'GET',
+                    headers: { 'Authorization': assemblyAiKey }
+                });
+                if (!pollRes.ok) {
+                    const errBody = await pollRes.text().catch(() => '');
+                    throw new Error(`AssemblyAI Poll ล้มเหลว (${pollRes.status}): ${errBody.slice(0, 160)}`);
+                }
+                const pollData = await pollRes.json();
+                if (pollData.status === 'completed') {
+                    resultJson = pollData;
+                    break;
+                }
+                if (pollData.status === 'error') {
+                    throw new Error(`AssemblyAI Error: ${pollData.error || 'ไม่ทราบสาเหตุ'}`);
+                }
+                const elapsedSec = Math.floor((Date.now() - pollStart) / 1000);
+                report(2, 50, `AssemblyAI: กำลังประมวลผล (${pollData.status || 'processing'} · ${elapsedSec}s)...`);
+            }
+            if (!resultJson) {
+                throw new Error('AssemblyAI ใช้เวลานานเกินกำหนด (Timeout 30 นาที)');
+            }
+
+            // 4. Convert utterances to transcript items with exact MM:SS timestamps
+            const utterances = Array.isArray(resultJson.utterances) ? resultJson.utterances : [];
+            let transcript = [];
+            for (const utt of utterances) {
+                const text = String(utt?.text || '').trim();
+                if (!text) continue;
+                const sec = Math.max(0, Math.floor((Number(utt?.start) || 0) / 1000));
+                const rawLabel = utt?.speaker ? `ผู้พูด ${utt.speaker}` : 'ผู้พูด A';
+                transcript.push({
+                    speaker: rawLabel,
+                    timestamp: formatDuration(sec),
+                    seconds: sec,
+                    text
+                });
+            }
+            if (!transcript.length && resultJson.text) {
+                transcript.push({
+                    speaker: 'ผู้พูด A',
+                    timestamp: '00:00',
+                    seconds: 0,
+                    text: String(resultJson.text).trim()
+                });
+            }
+
+            // 5. Optional auto-map speaker labels to real names from glossaryText
+            let nameInferUsage = null;
+            if (glossaryText && geminiApiKey && transcript.length > 0) {
+                report(2, 85, 'กำลังจับคู่ชื่อผู้พูดจากรายชื่อที่ระบุ...');
+                const inferred = await inferAssemblyAiSpeakerNames(transcript, glossaryText, geminiApiKey, stage2Model);
+                nameInferUsage = inferred.usage;
+                const map = inferred.map || {};
+                if (Object.keys(map).length > 0) {
+                    transcript = transcript.map(t => ({
+                        ...t,
+                        speaker: map[t.speaker] || t.speaker
+                    }));
+                }
+            }
+
+            const nameToSid = {};
+            const speakerRegistry = {};
+            const regOut = [];
+            const bodyOut = [];
+            let nextSid = 1;
+            for (const item of transcript) {
+                const spk = item.speaker || 'ผู้พูด A';
+                if (!nameToSid[spk]) {
+                    const sid = `S${nextSid++}`;
+                    nameToSid[spk] = sid;
+                    speakerRegistry[sid] = spk;
+                    regOut.push(`@${sid}=${spk}`);
+                }
+                bodyOut.push(`${item.timestamp}|${nameToSid[spk]}|${item.text}`);
+            }
+
+            const audioDurSec = Number(resultJson.audio_duration || durationSeconds || 0);
+            const usage = {
+                provider: 'assemblyai',
+                audioDurationSeconds: audioDurSec,
+                promptTokenCount: nameInferUsage?.promptTokenCount || 0,
+                candidatesTokenCount: nameInferUsage?.candidatesTokenCount || 0,
+                thoughtsTokenCount: nameInferUsage?.thoughtsTokenCount || 0,
+                totalTokenCount: nameInferUsage?.totalTokenCount || 0
+            };
+
+            return {
+                transcript,
+                compactText: [...regOut, ...bodyOut].join('\n'),
+                speakerRegistry,
+                usage
+            };
+        }
+
         // --- Stage 2: Deep Summarization from Text Only ---
         function buildStage2SummarySchema() {
             return {
@@ -4588,8 +4902,10 @@ ${combinedDigests}`;
             }
             const cleanMime = (mimeType || 'audio/mp4').split(';')[0].trim();
             const apiKey = getActiveApiKey();
+            const stage1Provider = getStage1Provider();
+            const assemblyAiKey = getAssemblyAiApiKey();
             const modelId = getActiveModelId();
-            const stage1Model = getStage1ModelId();
+            const stage1Model = (stage1Provider === 'assemblyai') ? 'assemblyai-universal-2' : getStage1ModelId();
             const pipelineMode = getPipelineMode();
             const summaryOnly = isSummaryOnlyMode();
             const useTwoStage = pipelineMode === 'two_stage' && !summaryOnly;
@@ -4600,10 +4916,15 @@ ${combinedDigests}`;
                 openSettingsModal();
                 return;
             }
+            if (useTwoStage && stage1Provider === 'assemblyai' && !assemblyAiKey) {
+                showToast('กรุณากรอก AssemblyAI API Key ใน Settings ก่อนประมวลผล (หรือสลับ Stage 1 เป็น Gemini)', 'error');
+                openSettingsModal();
+                return;
+            }
 
             const noteId = 'note_' + Date.now();
             const badgeText = useTwoStage
-                ? `${shortModelName(stage1Model)} → ${shortModelName(modelId)}`
+                ? `${stage1Provider === 'assemblyai' ? 'AssemblyAI' : shortModelName(stage1Model)} → ${shortModelName(modelId)}`
                 : `${modelId}${summaryOnly ? ' · Summary-Only' : ''}`;
 
             document.getElementById('viewProcessing').classList.remove('hidden');
@@ -4641,7 +4962,20 @@ ${combinedDigests}`;
             let cachedFileUriExpiresAt = null;
             let s1 = null;
 
-            if (useTwoStage) {
+            if (useTwoStage && stage1Provider === 'assemblyai') {
+                try {
+                    s1 = await runAssemblyAiStage1(blob, durationSeconds, glossaryText, assemblyAiKey, apiKey, modelId, (step, pct, msg) => {
+                        setProcessingStep(step, pct, msg);
+                    });
+                } catch (aaiErr) {
+                    console.error('AssemblyAI Stage 1 Error:', aaiErr);
+                    document.getElementById('viewProcessing').classList.add('hidden');
+                    await dbPutNote(workingNote).catch(() => {});
+                    await refreshHistoryList().catch(() => {});
+                    showToast(`AssemblyAI ผิดพลาด: ${aaiErr.message} (ไฟล์เสียงยังถูกเก็บไว้ในเครื่อง)`, 'error');
+                    return;
+                }
+            } else if (useTwoStage) {
                 try {
                     s1 = await runChunkedStage1IfLong(blob, durationSeconds, glossaryText, apiKey, stage1Model, isStage1ThinkingOff());
                 } catch (chunkErr) {
@@ -5002,7 +5336,9 @@ ${combinedDigests}`;
                         const s1Cost = Number.isFinite(u.stage1Thb) ? `~฿${u.stage1Thb.toFixed(2)} ` : '';
                         const s2Cost = Number.isFinite(u.stage2Thb) ? `~฿${u.stage2Thb.toFixed(2)} ` : '';
                         const s1Str = u.stage1
-                            ? `S1 (${shortModelName(u.stage1Model || '')}): ${s1Cost}[In ${formatCompactTokens(u.stage1.promptTokenCount)} / Out ${formatCompactTokens(u.stage1.candidatesTokenCount)}]`
+                            ? (u.stage1.provider === 'assemblyai'
+                                ? `S1 (AssemblyAI): ${s1Cost}[${formatDuration(u.stage1.audioDurationSeconds || 0)}]`
+                                : `S1 (${shortModelName(u.stage1Model || '')}): ${s1Cost}[In ${formatCompactTokens(u.stage1.promptTokenCount)} / Out ${formatCompactTokens(u.stage1.candidatesTokenCount)}]`)
                             : '';
                         const s2Str = u.stage2
                             ? `S2 (${shortModelName(u.stage2Model || '')}): ${s2Cost}[In ${formatCompactTokens(u.stage2.promptTokenCount)} / Out+Think ${formatCompactTokens((u.stage2.candidatesTokenCount || 0) + (u.stage2.thoughtsTokenCount || 0))}]`
@@ -5729,12 +6065,19 @@ ${combinedDigests}`;
             const cleanMime = (currentNote.audioMimeType || blob.type || 'audio/mp4').split(';')[0].trim();
             const fileName = currentNote.audioFileName || currentNote.title || 'audio_resummarize';
             const durationSeconds = currentNote.durationSeconds || 0;
-            const stage1Model = getStage1ModelId();
+            const stage1Provider = getStage1Provider();
+            const assemblyAiKey = getAssemblyAiApiKey();
+            const stage1Model = (stage1Provider === 'assemblyai') ? 'assemblyai-universal-2' : getStage1ModelId();
             const pipelineMode = getPipelineMode();
             const summaryOnly = isSummaryOnlyMode();
             const useTwoStage = pipelineMode === 'two_stage' && !summaryOnly;
+            if (useTwoStage && stage1Provider === 'assemblyai' && !assemblyAiKey) {
+                showToast('กรุณากรอก AssemblyAI API Key ใน Settings ก่อนประมวลผล (หรือสลับ Stage 1 เป็น Gemini)', 'error');
+                openSettingsModal();
+                return;
+            }
             const badgeText = useTwoStage
-                ? `${shortModelName(stage1Model)} → ${shortModelName(modelId)}`
+                ? `${stage1Provider === 'assemblyai' ? 'AssemblyAI' : shortModelName(stage1Model)} → ${shortModelName(modelId)}`
                 : `${shortModelName(modelId)}${summaryOnly ? ' · Summary-Only' : ''}`;
 
             document.getElementById('viewProcessing').classList.remove('hidden');
@@ -5743,7 +6086,11 @@ ${combinedDigests}`;
             let audioPart = null;
             let s1 = null;
             try {
-                if (useTwoStage) {
+                if (useTwoStage && stage1Provider === 'assemblyai') {
+                    s1 = await runAssemblyAiStage1(blob, durationSeconds, glossaryText, assemblyAiKey, apiKey, modelId, (step, pct, msg) => {
+                        setProcessingStep(step, pct, msg);
+                    });
+                } else if (useTwoStage) {
                     try {
                         s1 = await runChunkedStage1IfLong(blob, durationSeconds, glossaryText, apiKey, stage1Model, isStage1ThinkingOff());
                     } catch (chunkErr) {
@@ -6171,7 +6518,10 @@ ${combinedDigests}`;
         // =====================================================================
         function openSettingsModal() {
             document.getElementById('apiKeyInput').value = localStorage.getItem(LS_API_KEY) || '';
+            const aaiInput = document.getElementById('assemblyAiKeyInput');
+            if (aaiInput) aaiInput.value = localStorage.getItem(LS_ASSEMBLYAI_KEY) || '';
             pendingPipelineMode = getPipelineMode();
+            pendingStage1Provider = getStage1Provider();
             const s1Input = document.getElementById('stage1ModelInput');
             if (s1Input) s1Input.value = getStage1ModelId();
             const s1Think = document.getElementById('stage1ThinkOffToggle');
@@ -6180,6 +6530,7 @@ ${combinedDigests}`;
             pendingThinkingLevel = getActiveThinkingLevel();
             updateThemeButtonsUI();
             updatePipelineButtonsUI();
+            updateStage1ProviderButtonsUI();
             updateThinkingButtonsUI();
             document.getElementById('settingsModal').classList.remove('hidden');
         }
@@ -6194,21 +6545,26 @@ ${combinedDigests}`;
 
         function saveSettings() {
             const key = document.getElementById('apiKeyInput').value.trim();
+            const aaiKey = (document.getElementById('assemblyAiKeyInput')?.value || '').trim();
             const model = document.getElementById('modelIdInput').value.trim() || DEFAULT_MODEL_ID;
             const s1Model = (document.getElementById('stage1ModelInput')?.value || '').trim() || DEFAULT_STAGE1_MODEL;
             const s1ThinkOff = document.getElementById('stage1ThinkOffToggle')?.checked !== false;
 
             if (key) localStorage.setItem(LS_API_KEY, key);
             else localStorage.removeItem(LS_API_KEY);
+            if (aaiKey) localStorage.setItem(LS_ASSEMBLYAI_KEY, aaiKey);
+            else localStorage.removeItem(LS_ASSEMBLYAI_KEY);
             localStorage.setItem(LS_PIPELINE_MODE, pendingPipelineMode || DEFAULT_PIPELINE_MODE);
+            localStorage.setItem(LS_STAGE1_PROVIDER, pendingStage1Provider || DEFAULT_STAGE1_PROVIDER);
             localStorage.setItem(LS_STAGE1_MODEL, s1Model);
             localStorage.setItem(LS_STAGE1_THINK_OFF, s1ThinkOff ? '1' : '0');
             localStorage.setItem(LS_MODEL_ID, model);
             localStorage.setItem(LS_THINKING_LEVEL, pendingThinkingLevel || DEFAULT_THINKING_LEVEL);
             updateActiveModelTag();
             closeSettingsModal();
+            const s1Label = getStage1Provider() === 'assemblyai' ? 'AssemblyAI' : shortModelName(s1Model);
             const modeDesc = getPipelineMode() === 'two_stage'
-                ? `2-Stage: ${shortModelName(s1Model)} → ${shortModelName(model)}`
+                ? `2-Stage: ${s1Label} → ${shortModelName(model)}`
                 : `1-Stage: ${shortModelName(model)}`;
             showToast(`บันทึกการตั้งค่าแล้ว (${modeDesc} · ${getActiveThinkingLevel()})`, 'success');
         }
