@@ -945,6 +945,7 @@
         const DEFAULT_STAGE1_MODEL = 'gemini-3.5-flash-lite';
         const DEFAULT_MODEL_ID = 'gemini-4-hydrogen';
         const DEFAULT_THINKING_LEVEL = 'low';
+        const THB_PER_USD = 34.5;                        // ~34.02 mid-market + minor card FX spread
         const INLINE_THRESHOLD_BYTES = 15 * 1024 * 1024; // 15 MB
         const CHUNK_SIZE_BYTES = 8 * 1024 * 1024;        // 8 MB chunks
         const MAX_IDB_AUDIO_BYTES = 30 * 1024 * 1024;    // 30 MB ArrayBuffer limit in IDB
@@ -3874,7 +3875,7 @@ ${compactTranscript}`;
         }
 
         function buildNoteTokenUsage(stage1Model, stage1Usage, stage2Model, stage2Usage) {
-            const thbRate = (typeof THB_PER_USD === 'number') ? THB_PER_USD : 37.5;
+            const thbRate = (typeof THB_PER_USD === 'number') ? THB_PER_USD : 34.5;
             const usd1 = computeStageCostUsd(stage1Model, stage1Usage, true);
             const usd2 = computeStageCostUsd(stage2Model, stage2Usage, false);
             const totalUsd = usd1 + usd2;
