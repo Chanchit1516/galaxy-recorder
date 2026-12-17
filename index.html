@@ -3895,12 +3895,18 @@ ${tpl.instruction}${glossaryBlock}
                 const outLen = Math.floor(srcLen / ratio);
                 const mono16k = new Float32Array(outLen);
                 for (let i = 0; i < outLen; i++) {
-                    const srcIdx = Math.min(srcLen - 1, Math.floor(i * ratio));
+                    const s0 = Math.floor(i * ratio);
+                    const s1 = Math.min(srcLen, Math.max(s0 + 1, Math.floor((i + 1) * ratio)));
                     let sum = 0;
-                    for (let c = 0; c < numCh; c++) sum += channels[c][srcIdx];
-                    mono16k[i] = sum / numCh;
+                    let count = 0;
+                    for (let s = s0; s < s1; s++) {
+                        for (let c = 0; c < numCh; c++) sum += channels[c][s];
+                        count += numCh;
+                    }
+                    mono16k[i] = count > 0 ? (sum / count) : 0;
                 }
 
+                const maxDurSec = Math.floor(totalDur);
                 const samplesPerChunk = chunkDurationSec * targetRate;
                 const chunks = [];
                 for (let startSample = 0; startSample < outLen; startSample += samplesPerChunk) {
@@ -3909,7 +3915,7 @@ ${tpl.instruction}${glossaryBlock}
                     const slice = mono16k.subarray(startSample, endSample);
                     const wavBlob = encodePcm16MonoWavBlob(slice, targetRate);
                     const startSec = Math.floor(startSample / targetRate);
-                    const endSec = Math.ceil(endSample / targetRate);
+                    const endSec = Math.min(maxDurSec, Math.round(endSample / targetRate));
                     chunks.push({
                         blob: wavBlob,
                         startSec,
@@ -3921,6 +3927,43 @@ ${tpl.instruction}${glossaryBlock}
             } finally {
                 ctx.close().catch(() => {});
             }
+        }
+
+        function normalizeChunkRelativeTimestamps(items, chunkDurSec) {
+            if (!Array.isArray(items) || !items.length) return [];
+            const dur = Math.max(1, Number(chunkDurSec) || 1);
+            const rawSecs = items.map(t => Number(t?.seconds) || 0);
+            const relSecs = rawSecs.map(s => Math.min(dur, Math.max(0, s)));
+
+            // Spread runs that are stuck at 0, stuck at dur, or exceeded dur
+            let idx = 0;
+            while (idx < relSecs.length) {
+                const isOver = rawSecs[idx] > dur;
+                const val = relSecs[idx];
+                let end = idx + 1;
+                while (end < relSecs.length && (relSecs[end] === val || (isOver && rawSecs[end] > dur))) {
+                    end++;
+                }
+                const runLen = end - idx;
+                const isStuckBoundary = (val === 0 && (idx > 0 || runLen >= 3)) || (val === dur && runLen >= 2) || (isOver && runLen >= 2);
+                if (isStuckBoundary || (runLen >= 4)) {
+                    const anchorStart = idx > 0 ? relSecs[idx - 1] : 0;
+                    const anchorEnd = (end < relSecs.length && relSecs[end] > anchorStart) ? relSecs[end] : dur;
+                    const span = Math.max(0, anchorEnd - anchorStart);
+                    for (let k = 0; k < runLen; k++) {
+                        const frac = (k + 1) / (runLen + 1);
+                        relSecs[idx + k] = Math.min(dur, Math.round(anchorStart + span * frac));
+                    }
+                }
+                idx = end;
+            }
+
+            let prev = 0;
+            return items.map((t, i) => {
+                const sec = Math.min(dur, Math.max(prev, relSecs[i]));
+                prev = sec;
+                return { ...t, relSeconds: sec };
+            });
         }
 
         async function runChunkedStage1IfLong(blob, durationSeconds, glossaryText, apiKey, stage1Model, thinkOff) {
@@ -3940,13 +3983,21 @@ ${tpl.instruction}${glossaryBlock}
             const mergedTranscript = [];
             const mergedRegistry = {};
             let combinedUsage = null;
-            let continuityHint = '';
 
             for (let i = 0; i < chunks.length; i++) {
                 const ch = chunks[i];
                 const startLbl = formatDuration(ch.startSec);
                 const endLbl = formatDuration(ch.endSec);
+                const chunkDurLbl = formatDuration(ch.durationSec);
                 setProcessingStep(2, 0, `Stage 1: ถอดเสียงช่วงที่ ${i + 1}/${chunks.length} (${startLbl}–${endLbl})...`);
+
+                const regLines = Object.entries(mergedRegistry).map(([k, v]) => `@${k}=${v}`);
+                const continuityHint = i > 0
+                    ? [
+                        ...regLines,
+                        `(ไฟล์เสียงช่วงนี้เริ่มต้นที่ 00:00 ถึง ${chunkDurLbl} เท่านั้น — ให้ระบุเวลาเริ่มจาก 00:00 และหากได้ยินเสียงคนใหม่ที่ยังไม่มีในรายการด้านบน ให้สร้าง @S3, @S4... เพิ่มทันที ห้ามยัดรวมกับคนเดิม)`
+                    ].join('\n')
+                    : '';
 
                 let chAudioPart;
                 if (ch.blob.size < INLINE_THRESHOLD_BYTES) {
@@ -3960,9 +4011,9 @@ ${tpl.instruction}${glossaryBlock}
                 const res = await runStage1Transcription(chAudioPart, ch.durationSec, glossaryText, apiKey, stage1Model, thinkOff, continuityHint);
                 combinedUsage = mergeUsageMetadata(combinedUsage, res.usage);
 
-                for (const t of res.transcript) {
-                    const relSec = Math.min(ch.durationSec, Math.max(0, Number(t.seconds) || 0));
-                    const absSec = relSec + ch.startSec;
+                const normItems = normalizeChunkRelativeTimestamps(res.transcript, ch.durationSec);
+                for (const t of normItems) {
+                    const absSec = t.relSeconds + ch.startSec;
                     const recentDup = mergedTranscript.slice(-5).some(prev => prev.text === t.text && Math.abs((prev.seconds || 0) - absSec) <= 180);
                     if (recentDup) continue;
                     mergedTranscript.push({
@@ -3973,10 +4024,6 @@ ${tpl.instruction}${glossaryBlock}
                     });
                 }
                 Object.assign(mergedRegistry, res.speakerRegistry || {});
-
-                const regLines = Object.entries(mergedRegistry).map(([k, v]) => `@${k}=${v}`);
-                const tailLines = mergedTranscript.slice(-2).map(t => `${t.timestamp}|${t.speaker}|${t.text}`);
-                continuityHint = regLines.length ? [...regLines, ...tailLines].join('\n') : '';
             }
 
             const nameToSid = {};
