@@ -277,14 +277,6 @@
                         </div>
                     </div>
 
-                    <!-- Auto-Summarize on Stop Toggle -->
-                    <div class="flex justify-center -mt-2">
-                        <label class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-paper-bg/80 dark:bg-graphite-bg/80 border border-paper-border/80 dark:border-graphite-border/80 text-[11px] text-paper-muted dark:text-graphite-muted cursor-pointer select-none hover:border-paper-ink/40 dark:hover:border-graphite-ink/40 transition">
-                            <input type="checkbox" id="autoSummarizeToggle" checked onchange="toggleAutoSummarizeOnStop(this.checked)" class="w-3.5 h-3.5 accent-[#E8451E] rounded cursor-pointer">
-                            <span id="autoSummarizeLabel">สรุปอัตโนมัติหลังหยุดอัด</span>
-                        </label>
-                    </div>
-
                     <div class="text-center">
                         <div id="timerDisplay" class="font-mono text-5xl sm:text-6xl font-semibold tracking-tight tabular-nums leading-none">00:00:00</div>
                         <p id="deckSubHint" class="mt-2 text-xs text-paper-muted dark:text-graphite-muted">แตะปุ่มสีส้มเพื่อเริ่มบันทึก หรือนำเข้าไฟล์เสียงจาก Voice Memos</p>
@@ -1010,7 +1002,6 @@
         const LS_PIPELINE_MODE = 'mono_brief_pipeline_mode';
         const LS_STAGE1_MODEL = 'mono_brief_stage1_model';
         const LS_STAGE1_THINK_OFF = 'mono_brief_stage1_think_off';
-        const LS_AUTO_SUMMARIZE_REC = 'mono_brief_auto_summarize_rec';
         const LS_FALLBACK_NOTES = 'mono_brief_notes_fallback_v2';
         const DEFAULT_PIPELINE_MODE = 'two_stage';
         const DEFAULT_STAGE1_MODEL = 'gemini-3.5-flash-lite';
@@ -1098,38 +1089,9 @@
         // =====================================================================
         // 2. INITIALIZATION & THEME
         // =====================================================================
-        function isAutoSummarizeOnStop() {
-            const v = localStorage.getItem(LS_AUTO_SUMMARIZE_REC);
-            return v === null ? true : v === '1';
-        }
-
-        function syncAutoSummarizeUI() {
-            const cb = document.getElementById('autoSummarizeToggle');
-            const lbl = document.getElementById('autoSummarizeLabel');
-            const on = isAutoSummarizeOnStop();
-            if (cb) cb.checked = on;
-            if (lbl) {
-                lbl.textContent = on
-                    ? 'สรุปอัตโนมัติหลังหยุดอัด'
-                    : 'บันทึกเสียงไว้ก่อน (ค่อยกดสรุปทีหลัง)';
-            }
-        }
-
-        function toggleAutoSummarizeOnStop(checked) {
-            localStorage.setItem(LS_AUTO_SUMMARIZE_REC, checked ? '1' : '0');
-            syncAutoSummarizeUI();
-            showToast(
-                checked
-                    ? 'เปิดสรุปอัตโนมัติหลังหยุดอัด'
-                    : 'ปิดสรุปอัตโนมัติ — หยุดอัดแล้วจะบันทึกเสียงไว้ก่อน',
-                'info'
-            );
-        }
-
         window.addEventListener('DOMContentLoaded', async () => {
             applyTheme(localStorage.getItem(LS_THEME) || 'light');
             syncSummaryOnlyUI();
-            syncAutoSummarizeUI();
             updateActiveModelTag();
             if (typeof navigator.mediaDevices?.getDisplayMedia !== 'function') {
                 const sel = document.getElementById('recordSourceSelector');
@@ -2146,11 +2108,7 @@
                         const dur = elapsedSeconds;
                         cleanupRecordingResources();
                         const recFileName = `${prefix}_${timeTag}.${ext}`;
-                        if (isAutoSummarizeOnStop()) {
-                            processAudioFile(blob, recMime, recFileName, dur);
-                        } else {
-                            saveRecordedAudioDraft(blob, recMime, recFileName, dur);
-                        }
+                        saveRecordedAudioDraft(blob, recMime, recFileName, dur);
                     };
                     mr.start(250);
                     return mr;
