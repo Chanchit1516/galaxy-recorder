@@ -552,7 +552,7 @@
             <!-- ========================================================= -->
             <div id="wsBriefView" class="space-y-4">
 
-                <!-- Stage 2 Recovery Banner (shown if Stage 1 succeeded but Stage 2 failed/pending) -->
+                <!-- Stage 2 Recovery Banner (shown if Stage 1 succeeded or audio pending_api) -->
                 <div id="wsStage2RetryBanner" class="hidden rounded-2xl p-4 bg-amber-500/10 border border-amber-500/30 space-y-2.5">
                     <div class="flex items-start gap-2.5">
                         <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
@@ -560,6 +560,10 @@
                             <p id="wsStage2RetryTitle" class="font-semibold text-amber-800 dark:text-amber-300">บันทึกเสียงและถอดเสียง Stage 1 สำเร็จแล้ว แต่ขั้นตอนสรุป Stage 2 ยังไม่สมบูรณ์</p>
                             <p id="wsStage2RetryDesc" class="text-[11px] text-amber-700/90 dark:text-amber-300/80 mt-0.5">คุณสามารถกดปุ่มด้านล่างเพื่อสรุปจาก Transcript เดิมได้ทันทีโดยไม่ต้องอัปโหลดเสียงใหม่</p>
                         </div>
+                    </div>
+                    <div id="pendingNoteGlossaryWrap" class="hidden space-y-1">
+                        <label for="pendingNoteGlossaryInput" class="block text-[10px] font-mono uppercase tracking-wider text-amber-800/80 dark:text-amber-300/80">รายชื่อผู้เข้าประชุม / ศัพท์เฉพาะ (ถ้ามี)</label>
+                        <input type="text" id="pendingNoteGlossaryInput" placeholder="เช่น ผู้พูด: พี่ตั้ว, มุก, โอ๊ต, แน็ก | ศัพท์: AIPN, CIPN, E-claim" class="w-full px-3 py-2 rounded-xl bg-paper-card dark:bg-graphite-card border border-amber-500/30 text-xs focus:outline-none focus:border-vermilion">
                     </div>
                     <button type="button" onclick="retryCurrentNoteStage2()" class="w-full py-2.5 rounded-xl bg-vermilion dark:bg-vermilion-dark text-white text-xs font-semibold active:scale-95 transition">
                         รันสรุป Stage 2 อีกครั้ง (0 Audio Cost)
@@ -588,7 +592,10 @@
                 <article class="bg-paper-card dark:bg-graphite-card rounded-2xl p-5 border border-paper-border dark:border-graphite-border space-y-3">
                     <div class="flex items-center justify-between border-b border-paper-border dark:border-graphite-border pb-2">
                         <span class="font-mono text-xs font-bold tracking-wider">03 // SPEAKER BREAKDOWN</span>
-                        <span class="text-[11px] text-paper-muted dark:text-graphite-muted">แตะชื่อเพื่อเปลี่ยน</span>
+                        <button type="button" onclick="openSpeakerReviewModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-[11px] font-medium text-paper-ink dark:text-graphite-ink hover:border-vermilion active:scale-95 transition">
+                            <i data-lucide="users" class="w-3 h-3"></i>
+                            <span>จัดการผู้พูด</span>
+                        </button>
                     </div>
                     <div id="wsSpeakerBreakdown" class="space-y-3"></div>
                 </article>
@@ -616,9 +623,15 @@
             <!-- TAB 2: DIARIZED TRANSCRIPT                                -->
             <!-- ========================================================= -->
             <div id="wsScriptView" class="hidden space-y-2.5">
-                <div class="flex items-center justify-between px-1 font-mono text-[11px] text-paper-muted dark:text-graphite-muted">
+                <div class="flex items-center justify-between gap-2 px-1 font-mono text-[11px] text-paper-muted dark:text-graphite-muted">
                     <span>แตะข้อความเพื่อกระโดดไปฟังเสียง</span>
-                    <span id="wsScriptCount">0 LINES</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="openSpeakerReviewModal()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-[10px] font-sans font-semibold text-paper-ink dark:text-graphite-ink hover:border-vermilion active:scale-95 transition">
+                            <i data-lucide="users" class="w-3 h-3"></i>
+                            <span>จัดการผู้พูด</span>
+                        </button>
+                        <span id="wsScriptCount">0 LINES</span>
+                    </div>
                 </div>
                 <div id="wsTranscriptList" class="space-y-2"></div>
             </div>
@@ -859,6 +872,11 @@
                 </div>
             </div>
 
+            <div class="space-y-1">
+                <label for="resumGlossaryInput" class="text-[11px] font-mono uppercase tracking-wider text-paper-muted dark:text-graphite-muted">รายชื่อผู้เข้าประชุม / ศัพท์เฉพาะ (เสริม)</label>
+                <input type="text" id="resumGlossaryInput" placeholder="เช่น ผู้พูด: พี่ตั้ว, มุก, โอ๊ต | ศัพท์: AIPN, CIPN" class="w-full px-3 py-2 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs focus:outline-none focus:border-vermilion">
+            </div>
+
             <div class="space-y-1.5">
                 <label class="text-[11px] font-mono uppercase tracking-wider text-paper-muted dark:text-graphite-muted">เลือกโหมดที่ต้องการสรุป</label>
                 <div class="grid grid-cols-2 gap-2">
@@ -867,6 +885,26 @@
                     <button onclick="runResummarize('interview')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">สัมภาษณ์</button>
                     <button onclick="runResummarize('general')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">คุยทั่วไป</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Speaker Review & Voice Sample Modal -->
+    <div id="speakerReviewModal" class="fixed inset-0 z-[70] hidden bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-paper-card dark:bg-graphite-card rounded-2xl border border-paper-border dark:border-graphite-border w-full max-w-md p-5 space-y-4 max-h-[88vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-paper-border dark:border-graphite-border pb-2.5 shrink-0">
+                <div>
+                    <h3 class="font-mono text-sm font-bold uppercase tracking-wider">SPEAKERS // จัดการผู้พูด</h3>
+                    <p class="text-[11px] text-paper-muted dark:text-graphite-muted mt-0.5">กด ▶ เพื่อฟังเสียงตัวอย่างแล้วแก้ชื่อจริงให้ครบก่อนสรุปใหม่</p>
+                </div>
+                <button onclick="closeSpeakerReviewModal()" class="p-1 text-paper-muted hover:text-paper-ink dark:hover:text-graphite-ink">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="speakerReviewList" class="space-y-2.5 overflow-y-auto flex-1 pr-0.5"></div>
+            <div class="flex gap-2 pt-1 border-t border-paper-border dark:border-graphite-border shrink-0">
+                <button type="button" onclick="saveSpeakerReview(false)" class="flex-1 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs font-semibold active:scale-95 transition">บันทึกชื่ออย่างเดียว</button>
+                <button type="button" onclick="saveSpeakerReview(true)" class="flex-1 py-2.5 rounded-xl bg-vermilion dark:bg-vermilion-dark text-white text-xs font-semibold active:scale-95 transition">บันทึก &amp; สรุปใหม่</button>
             </div>
         </div>
     </div>
@@ -4002,7 +4040,7 @@ ${tpl.instruction}${glossaryBlock}
 3. ห้ามเขียนลอยๆ ประเภท "อธิบายเงื่อนไขของ X" หรือ "รับฟัง/ร่วมตรวจสอบ" โดยไม่มีสาระ และห้ามก๊อปประโยคเดิมซ้ำไปมาระหว่าง 01–05 (แต่ละส่วนให้เล่าในมุมของตัวเองให้เข้าใจได้จริง)
 4. 01 tldr: ความยาว 3–4 ประโยค สรุปภาพรวมให้ครบทุกช่วงสำคัญ (ต้น → กลาง → ท้าย) ระบุปัญหาหลัก + แนวทาง/ผลลัพธ์สุดท้าย
 5. 02 keyTakeaways (ส่วนหลักที่อธิบายกลไก/Logic): จำนวน ${takeawayRange} ไล่เรียงตามเวลาจากต้นจนจบ พร้อม ts ("MM:SS") โดยตั้ง title ให้เฉพาะเจาะจง และเขียน insight เป็น **ข้อย่อยสั้นๆ คั่นด้วยขึ้นบรรทัดใหม่ (\\n)** 2–3 บรรทัด (เช่น "• ปัญหา/บริบท: ...\\n• เงื่อนไข/กลไก: ...\\n• สิ่งที่ต้องปรับ: ...") เพื่อให้อ่านกวาดตาเข้าใจทันที
-6. 03 speakerBreakdown: ครอบคลุมตลอดคลิปสำหรับผู้พูดที่มีบทบาทจริง (ผู้พูดหลัก 2–6 จุด, สูงสุด 7 จุดสำหรับคลิปยาว) แต่ละจุด { text, ts } ยาว **1–2 ประโยคกระชับ** ระบุข้อเสนอ เงื่อนไข เหตุผล หรือข้อทักท้วงจริง (ห้ามใส่ filler อย่าง "เข้าร่วมเพื่อรับฟัง" หรือเรื่องแซว และไม่ก๊อปข้อความจาก 02 มาซ้ำทั้งดุ้น)
+6. 03 speakerBreakdown: ครอบคลุมตลอดคลิปสำหรับผู้พูดที่มีบทบาทจริง (ผู้พูดหลัก 2–6 จุด, สูงสุด 7 จุดสำหรับคลิปยาว) แต่ละจุด { text, ts } ยาว **1–2 ประโยคกระชับ** ระบุข้อเสนอ เงื่อนไข เหตุผล หรือข้อทักท้วงจริง (ห้ามใส่ filler อย่าง "เข้าร่วมเพื่อรับฟัง" หรือเรื่องแซว และไม่ก๊อปข้อความจาก 02 มาซ้ำทั้งดุ้น) หากในบทสนทนามีการเรียกชื่อจริงหรือแนะนำตัวของ "ผู้พูดคนที่ X" อย่างชัดเจน ให้จับคู่ใช้ชื่อจริงนั้นให้สอดคล้องกันทั้งสรุป (ห้ามเดาเองถ้าไม่มีเอ่ยชื่อ)
 7. 04 decisions: เก็บทุกมติที่ตกลงกันตลอดคลิป จุดละ **1–2 ประโยค** ระบุว่าจะเปลี่ยน/ตั้งค่า/ทำอะไร + เงื่อนไขสำคัญ พร้อม ts (ไม่มีส่ง [])
 8. 05 actionItems: เก็บทุกงาน/จุดติดตามตลอดคลิปจนจบ ระบุ task แบบเจาะจงพร้อมขอบเขต/ลำดับก่อน-หลังสั้นๆ, owner, deadline (ถ้าไม่ได้พูดให้ใส่ "ไม่ระบุ" ห้ามเดา), พร้อม ts
 
@@ -4061,7 +4099,7 @@ ${tpl.instruction}${glossaryBlock}
 2. Concrete Identifiers: คงชื่อ Field, Table, โมดูล, ฟอร์ม, Pattern, Sequence, ตัวเลข, ข้อยกเว้น ตามจริง และไม่ก๊อปคำซ้ำกันทื่อๆ ข้าม Section 01–05
 3. 01 tldr: ความยาว 3–4 ประโยค สรุปภาพรวมให้ครบทุกช่วงสำคัญ (ต้น → กลาง → ท้าย) ระบุปัญหาหลัก + แนวทาง/ผลลัพธ์สุดท้ายจนจบคลิป
 4. 02 keyTakeaways (ส่วนหลักที่อธิบายกลไก/Logic): จำนวน ${takeawayRange} ไล่เรียงตามเวลาจากต้นจนจบ พร้อม ts ("MM:SS") โดยตั้ง title ให้เฉพาะเจาะจง และเขียน insight เป็น **ข้อย่อยสั้นๆ คั่นด้วยขึ้นบรรทัดใหม่ (\\n)** 2–3 บรรทัด (เช่น "• ปัญหา/บริบท: ...\\n• เงื่อนไข/กลไก: ...\\n• สิ่งที่ต้องปรับ: ...")
-5. 03 speakerBreakdown: ครอบคลุมตลอดคลิปทุก Part สำหรับผู้พูดที่มีบทบาทจริง (ผู้พูดหลัก 2–6 จุด, สูงสุด 7 จุดสำหรับคลิปยาว) แต่ละจุด { text, ts } ยาว **1–2 ประโยคกระชับ** ระบุข้อเสนอ เงื่อนไข เหตุผล หรือข้อทักท้วงจริง (ตัด filler "รับฟังอย่างเดียว" และเรื่องแซวออก)
+5. 03 speakerBreakdown: ครอบคลุมตลอดคลิปทุก Part สำหรับผู้พูดที่มีบทบาทจริง (ผู้พูดหลัก 2–6 จุด, สูงสุด 7 จุดสำหรับคลิปยาว) แต่ละจุด { text, ts } ยาว **1–2 ประโยคกระชับ** ระบุข้อเสนอ เงื่อนไข เหตุผล หรือข้อทักท้วงจริง (ตัด filler "รับฟังอย่างเดียว" และเรื่องแซวออก) หากช่วงใดในบทสนทนาเรียกชื่อจริงของ "ผู้พูดคนที่ X" อย่างชัดเจน ให้จับคู่รวมเป็นชื่อจริงนั้นให้สอดคล้องกันทั้งสรุป (ห้ามเดาเองถ้าไม่มีเอ่ยชื่อ)
 6. 04 decisions: เก็บทุกมติที่ตกลงกันตลอดทุก Part จุดละ **1–2 ประโยค** ระบุว่าจะเปลี่ยน/ตั้งค่า/ทำอะไร + เงื่อนไขสำคัญ พร้อม ts (ไม่มีส่ง [])
 7. 05 actionItems: เก็บทุกงาน/จุดติดตามตลอดทุก Part จนจบคลิป ระบุ task แบบเจาะจงพร้อมขอบเขต/ลำดับก่อน-หลังสั้นๆ, owner, deadline (ถ้าไม่ได้พูดให้ใส่ "ไม่ระบุ" ห้ามเดา), พร้อม ts
 
@@ -4472,6 +4510,12 @@ ${combinedDigests}`;
 
         async function summarizePendingNote() {
             if (!currentNote) return;
+            const gEl = document.getElementById('pendingNoteGlossaryInput');
+            if (gEl) {
+                currentNote.glossary = gEl.value.trim();
+                const rgEl = document.getElementById('resumGlossaryInput');
+                if (rgEl) rgEl.value = currentNote.glossary;
+            }
             resummarizeSourceMode = 'audio';
             await runResummarize(currentNote.template || selectedTemplate);
         }
@@ -4678,6 +4722,12 @@ ${combinedDigests}`;
                 const rTitle = document.getElementById('wsStage2RetryTitle');
                 const rDesc = document.getElementById('wsStage2RetryDesc');
                 const rBtn = retryBanner.querySelector('button');
+                const gWrap = document.getElementById('pendingNoteGlossaryWrap');
+                const gInput = document.getElementById('pendingNoteGlossaryInput');
+                if (gWrap) gWrap.classList.toggle('hidden', !isPendingApi);
+                if (isPendingApi && gInput) {
+                    gInput.value = currentNote.glossary || document.getElementById('glossaryInput')?.value.trim() || '';
+                }
                 if (needsStage2) {
                     if (rTitle) rTitle.textContent = 'ถอดเสียง Stage 1 สำเร็จแล้ว — รอสรุป Stage 2';
                     if (rDesc) rDesc.textContent = 'กดปุ่มด้านล่างเพื่อสรุป 5 ส่วนจาก Transcript ทันที (ไม่เสียค่าถอดเสียงซ้ำ)';
@@ -5132,6 +5182,149 @@ ${combinedDigests}`;
             if (btnAu) btnAu.className = !hasAudio ? disabledCls : (mode === 'audio' ? activeCls : idleCls);
         }
 
+        function openSpeakerReviewModal() {
+            if (!currentNote) return;
+            const listEl = document.getElementById('speakerReviewList');
+            if (!listEl) return;
+
+            const transcript = currentNote.summaryData?.transcript || [];
+            const breakdown = currentNote.summaryData?.speakerBreakdown || [];
+            const hasAudio = Boolean((currentNote.audioBuffer instanceof ArrayBuffer) || currentNote.audioStoredInOPFS || inMemoryAudioMap.has(currentNote.id));
+
+            const speakerStats = new Map();
+            for (const line of transcript) {
+                const rawSpk = line.speaker || 'ผู้พูด';
+                if (!speakerStats.has(rawSpk)) {
+                    speakerStats.set(rawSpk, {
+                        raw: rawSpk,
+                        sampleText: line.text || '',
+                        timestamp: line.timestamp || formatDuration(line.seconds || 0),
+                        seconds: Number(line.seconds) || 0,
+                        count: 1
+                    });
+                } else {
+                    speakerStats.get(rawSpk).count++;
+                }
+            }
+            for (const sp of breakdown) {
+                const rawSpk = sp.speaker || 'ผู้พูด';
+                if (!speakerStats.has(rawSpk)) {
+                    const pt = (sp.points || [])[0];
+                    const txt = typeof pt === 'string' ? pt : (pt?.text || '');
+                    const ts = typeof pt === 'object' ? (pt?.timestamp || '') : '';
+                    const sec = typeof pt === 'object' ? (Number(pt?.seconds) || 0) : 0;
+                    speakerStats.set(rawSpk, {
+                        raw: rawSpk,
+                        sampleText: txt,
+                        timestamp: ts,
+                        seconds: sec,
+                        count: (sp.points || []).length
+                    });
+                }
+            }
+
+            if (speakerStats.size === 0) {
+                showToast('ยังไม่มีข้อมูลผู้พูดในโน้ตนี้', 'info');
+                return;
+            }
+
+            listEl.innerHTML = '';
+            let idx = 0;
+            for (const info of speakerStats.values()) {
+                const displayName = getSpeakerDisplayName(info.raw);
+                const pal = getSpeakerPalette(info.raw);
+                const row = document.createElement('div');
+                row.className = 'p-3 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border space-y-2';
+                const playBtnHtml = (hasAudio && info.timestamp)
+                    ? `<button type="button" onclick="previewSpeakerVoice(${info.seconds})" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-[10px] font-mono font-semibold text-vermilion dark:text-vermilion-dark hover:border-vermilion active:scale-95 transition shrink-0"><i data-lucide="play" class="w-3 h-3"></i><span>${escapeHtml(info.timestamp)}</span></button>`
+                    : (info.timestamp ? `<span class="font-mono text-[10px] text-paper-muted dark:text-graphite-muted shrink-0">[${escapeHtml(info.timestamp)}]</span>` : '');
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full ${pal.dot} shrink-0"></span>
+                        <input type="text" data-speaker-raw="${escapeAttr(info.raw)}" value="${escapeAttr(displayName)}" placeholder="ระบุชื่อจริง..." class="speaker-review-input flex-1 px-2.5 py-1.5 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-xs font-semibold focus:outline-none focus:border-vermilion">
+                        ${playBtnHtml}
+                    </div>
+                    ${info.sampleText ? `<p class="text-[11px] text-paper-muted dark:text-graphite-muted line-clamp-2 pl-4 leading-relaxed">“${escapeHtml(info.sampleText)}”</p>` : ''}
+                `;
+                listEl.appendChild(row);
+                idx++;
+            }
+
+            document.getElementById('speakerReviewModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeSpeakerReviewModal() {
+            document.getElementById('speakerReviewModal').classList.add('hidden');
+        }
+
+        function previewSpeakerVoice(seconds) {
+            jumpToTimestamp(Number(seconds) || 0);
+        }
+
+        async function saveSpeakerReview(andResummarize = false) {
+            if (!currentNote) return;
+            const inputs = document.querySelectorAll('#speakerReviewList .speaker-review-input');
+            let changedCount = 0;
+
+            const replaceInStr = (str, targets, newName) => {
+                if (typeof str !== 'string') return str;
+                let out = str;
+                targets.forEach(t => {
+                    const rx = new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+                    out = out.replace(rx, newName);
+                });
+                return out;
+            };
+
+            inputs.forEach(inp => {
+                const rawSpk = inp.getAttribute('data-speaker-raw');
+                const newName = inp.value.trim();
+                if (!rawSpk || !newName) return;
+                const oldDisplayName = getSpeakerDisplayName(rawSpk);
+                if (oldDisplayName === newName && currentNote.speakerMap?.[rawSpk] === newName) return;
+
+                if (!currentNote.speakerMap) currentNote.speakerMap = {};
+                currentNote.speakerMap[rawSpk] = newName;
+                changedCount++;
+
+                if (currentNote.summaryData) {
+                    const targets = Array.from(new Set([oldDisplayName, rawSpk].filter(s => s && s !== newName)));
+                    if (targets.length) {
+                        const d = currentNote.summaryData;
+                        d.tldr = replaceInStr(d.tldr, targets, newName);
+                        (d.keyTakeaways || []).forEach(k => {
+                            k.title = replaceInStr(k.title, targets, newName);
+                            k.insight = replaceInStr(k.insight, targets, newName);
+                        });
+                        (d.speakerBreakdown || []).forEach(sp => {
+                            sp.points = (sp.points || []).map(p => typeof p === 'string'
+                                ? replaceInStr(p, targets, newName)
+                                : { ...p, text: replaceInStr(p.text, targets, newName) });
+                        });
+                        (d.decisions || []).forEach(dec => { dec.text = replaceInStr(dec.text, targets, newName); });
+                        (d.actionItems || []).forEach(a => {
+                            a.task = replaceInStr(a.task, targets, newName);
+                            a.owner = replaceInStr(a.owner, targets, newName);
+                        });
+                    }
+                }
+            });
+
+            await dbPutNote(currentNote);
+            await refreshHistoryList().catch(() => {});
+            renderWorkspaceContent();
+            closeSpeakerReviewModal();
+
+            if (andResummarize) {
+                resummarizeSourceMode = 'transcript';
+                await runResummarize(currentNote.template || selectedTemplate);
+            } else {
+                showToast(changedCount > 0 ? `บันทึกชื่อผู้พูด ${changedCount} รายการเรียบร้อยแล้ว` : 'ไม่มีชื่อที่เปลี่ยนแปลง', changedCount > 0 ? 'success' : 'info');
+            }
+        }
+
         function openResummarizeModal() {
             if (!currentNote) return;
             const hasTranscript = Boolean((currentNote.summaryData?.transcript?.length > 0) || (currentNote.compactTranscript || '').trim());
@@ -5142,6 +5335,11 @@ ${combinedDigests}`;
                 hintEl.textContent = hasAudio
                     ? 'ฟังเสียงและถอดความ/สรุปใหม่ตั้งแต่ต้น'
                     : 'ไม่พบไฟล์เสียงในเครื่อง (ใช้ได้เฉพาะจาก Transcript)';
+            }
+
+            const gInput = document.getElementById('resumGlossaryInput');
+            if (gInput) {
+                gInput.value = currentNote.glossary || document.getElementById('glossaryInput')?.value.trim() || '';
             }
 
             const defaultMode = hasTranscript ? 'transcript' : (hasAudio ? 'audio' : 'transcript');
@@ -5166,7 +5364,10 @@ ${combinedDigests}`;
             }
 
             const modelId = getActiveModelId();
-            const glossaryText = (document.getElementById('glossaryInput')?.value.trim()) || currentNote.glossary || '';
+            const modalGlossaryEl = document.getElementById('resumGlossaryInput');
+            const modalGlossary = modalGlossaryEl ? modalGlossaryEl.value.trim() : '';
+            const glossaryText = modalGlossary || currentNote.glossary || (document.getElementById('glossaryInput')?.value.trim()) || '';
+            currentNote.glossary = glossaryText;
 
             // --- MODE A: Re-summarize from existing Transcript (Text-only) ---
             if (resummarizeSourceMode === 'transcript') {
