@@ -4040,7 +4040,7 @@ ${tpl.instruction}${glossaryBlock}
 
             const { chunks, monoSamples, sampleRate } = sliced;
             const mergedTranscript = [];
-            const mergedRegistry = {};
+            const canonicalSidBySpeaker = new Map(); // speakerName -> 'S1', 'S2', ...
             const speakerSamples = new Map(); // speakerName -> { sid, startSample, endSample, dur }
             let combinedUsage = null;
 
@@ -4060,22 +4060,24 @@ ${tpl.instruction}${glossaryBlock}
                 const totalChunkDurSec = ch.durationSec + Math.round(introDurSec);
                 const introEndLbl = formatDuration(Math.round(introDurSec));
                 const totalEndLbl = formatDuration(totalChunkDurSec);
+                const nextNewSidNum = canonicalSidBySpeaker.size + 1;
 
                 let continuityHint = '';
                 if (i > 0) {
-                    const regLines = Object.entries(mergedRegistry).map(([k, v]) => `@${k}=${v}`);
+                    const regLines = Array.from(canonicalSidBySpeaker.entries()).map(([name, sid]) => `@${sid}=${name}`);
                     if (introLegend.length > 0) {
                         const legendLines = introLegend.map(l => `- ${l.startLabel}–${l.endLabel} = เสียงของ ${l.speaker} (@${l.sid})`);
                         continuityHint = [
                             ...regLines,
                             `ช่วง 00:00–${introEndLbl} ของไฟล์นี้เป็น "เสียงตัวอย่างอ้างอิง" (ห้ามถอดเสียงช่วงนี้ซ้ำ):`,
                             ...legendLines,
-                            `(ให้เริ่มถอดเสียงเนื้อหาจริงตั้งแต่ ${introEndLbl} ถึง ${totalEndLbl} โดยเทียบน้ำเสียงจากตัวอย่างด้านบน และหากมีเสียงคนใหม่ที่ไม่อยู่ในตัวอย่างให้สร้าง @S3, @S4... เพิ่มทันที ห้ามยัดรวมกับคนเดิม)`
+                            `(ให้เริ่มถอดเสียงเนื้อหาจริงตั้งแต่ ${introEndLbl} ถึง ${totalEndLbl} โดยเทียบน้ำเสียงจากตัวอย่างด้านบน)`,
+                            `(สำคัญ: ช่วงหลังอาจมีผู้พูดคนใหม่ที่ยังไม่เคยพูดในช่วงแรกเข้ามาเพิ่ม และอาจมีรายชื่ออยู่ใน Context/Glossary — ให้ฟังแยกน้ำเสียงอย่างละเอียด หากเสียงใดต่างจากตัวอย่างหรือต่างจากคนอื่น ให้สร้าง @S${nextNewSidNum}, @S${nextNewSidNum + 1}... เพิ่มทันที ห้ามยุบคนใหม่ 2 คนเข้าด้วยกันเด็ดขาด)`
                         ].join('\n');
                     } else {
                         continuityHint = [
                             ...regLines,
-                            `(ไฟล์เสียงช่วงนี้เริ่มต้นที่ 00:00 ถึง ${formatDuration(ch.durationSec)} เท่านั้น — ให้ระบุเวลาเริ่มจาก 00:00 และหากได้ยินเสียงคนใหม่ให้สร้าง @S3, @S4... เพิ่มทันที)`
+                            `(ไฟล์เสียงช่วงนี้เริ่มต้นที่ 00:00 ถึง ${formatDuration(ch.durationSec)} เท่านั้น — ให้ระบุเวลาเริ่มจาก 00:00 และหากได้ยินเสียงคนใหม่ให้สร้าง @S${nextNewSidNum}, @S${nextNewSidNum + 1}... เพิ่มทันที ห้ามยุบคนละเสียงเป็นชื่อเดียว)`
                         ].join('\n');
                     }
                 }
@@ -4106,27 +4108,32 @@ ${tpl.instruction}${glossaryBlock}
                     const recentDup = mergedTranscript.slice(-5).some(prev => prev.text === t.text && Math.abs((prev.seconds || 0) - absSec) <= 180);
                     if (recentDup) continue;
 
+                    const spkName = t.speaker || 'ผู้พูดคนที่ 1';
+                    if (!canonicalSidBySpeaker.has(spkName)) {
+                        canonicalSidBySpeaker.set(spkName, `S${canonicalSidBySpeaker.size + 1}`);
+                    }
+                    const canonicalSid = canonicalSidBySpeaker.get(spkName);
+
                     mergedTranscript.push({
-                        speaker: t.speaker,
+                        speaker: spkName,
                         timestamp: formatDuration(absSec),
                         seconds: absSec,
                         text: t.text
                     });
 
-                    // Capture a 2.5-5s voice sample for this speaker from PCM if we don't have a good one yet
+                    // Capture/upgrade up to 5s clean voice sample for this speaker
                     const nextRelSec = (idx + 1 < normItems.length) ? normItems[idx + 1].relSeconds : ch.durationSec;
                     const segDur = Math.max(0, nextRelSec - t.relSeconds);
-                    const existingSample = speakerSamples.get(t.speaker);
-                    if ((!existingSample || (segDur >= 2.5 && existingSample.dur < 2.5)) && segDur >= 1.5) {
-                        const sampleDur = Math.min(5, Math.max(2, segDur));
-                        const sStart = Math.min(monoSamples.length - 1, Math.floor(absSec * sampleRate));
+                    const existingSample = speakerSamples.get(spkName);
+                    const shouldCapture = segDur >= 1.5 && (!existingSample || (existingSample.dur < 4.5 && segDur > existingSample.dur + 0.5));
+                    if (shouldCapture) {
+                        const skipLead = segDur >= 6 ? 0.5 : 0;
+                        const sampleDur = Math.min(5, Math.max(1.8, segDur - skipLead));
+                        const sStart = Math.min(monoSamples.length - 1, Math.floor((absSec + skipLead) * sampleRate));
                         const sEnd = Math.min(monoSamples.length, sStart + Math.floor(sampleDur * sampleRate));
                         if (sEnd - sStart >= sampleRate * 1.5) {
-                            const sid = `S${speakerSamples.has(t.speaker) ? existingSample.sidNum : speakerSamples.size + 1}`;
-                            const sidNum = speakerSamples.has(t.speaker) ? existingSample.sidNum : speakerSamples.size + 1;
-                            speakerSamples.set(t.speaker, {
-                                sid,
-                                sidNum,
+                            speakerSamples.set(spkName, {
+                                sid: canonicalSid,
                                 startSample: sStart,
                                 endSample: sEnd,
                                 dur: (sEnd - sStart) / sampleRate
@@ -4134,7 +4141,11 @@ ${tpl.instruction}${glossaryBlock}
                         }
                     }
                 }
-                Object.assign(mergedRegistry, res.speakerRegistry || {});
+            }
+
+            const mergedRegistry = {};
+            for (const [name, sid] of canonicalSidBySpeaker.entries()) {
+                mergedRegistry[sid] = name;
             }
 
             const nameToSid = {};
