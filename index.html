@@ -277,6 +277,14 @@
                         </div>
                     </div>
 
+                    <!-- Auto-Summarize on Stop Toggle -->
+                    <div class="flex justify-center -mt-2">
+                        <label class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-paper-bg/80 dark:bg-graphite-bg/80 border border-paper-border/80 dark:border-graphite-border/80 text-[11px] text-paper-muted dark:text-graphite-muted cursor-pointer select-none hover:border-paper-ink/40 dark:hover:border-graphite-ink/40 transition">
+                            <input type="checkbox" id="autoSummarizeToggle" checked onchange="toggleAutoSummarizeOnStop(this.checked)" class="w-3.5 h-3.5 accent-[#E8451E] rounded cursor-pointer">
+                            <span id="autoSummarizeLabel">สรุปอัตโนมัติหลังหยุดอัด</span>
+                        </label>
+                    </div>
+
                     <div class="text-center">
                         <div id="timerDisplay" class="font-mono text-5xl sm:text-6xl font-semibold tracking-tight tabular-nums leading-none">00:00:00</div>
                         <p id="deckSubHint" class="mt-2 text-xs text-paper-muted dark:text-graphite-muted">แตะปุ่มสีส้มเพื่อเริ่มบันทึก หรือนำเข้าไฟล์เสียงจาก Voice Memos</p>
@@ -964,6 +972,7 @@
         const LS_PIPELINE_MODE = 'mono_brief_pipeline_mode';
         const LS_STAGE1_MODEL = 'mono_brief_stage1_model';
         const LS_STAGE1_THINK_OFF = 'mono_brief_stage1_think_off';
+        const LS_AUTO_SUMMARIZE_REC = 'mono_brief_auto_summarize_rec';
         const LS_FALLBACK_NOTES = 'mono_brief_notes_fallback_v2';
         const DEFAULT_PIPELINE_MODE = 'two_stage';
         const DEFAULT_STAGE1_MODEL = 'gemini-3.5-flash-lite';
@@ -1051,9 +1060,38 @@
         // =====================================================================
         // 2. INITIALIZATION & THEME
         // =====================================================================
+        function isAutoSummarizeOnStop() {
+            const v = localStorage.getItem(LS_AUTO_SUMMARIZE_REC);
+            return v === null ? true : v === '1';
+        }
+
+        function syncAutoSummarizeUI() {
+            const cb = document.getElementById('autoSummarizeToggle');
+            const lbl = document.getElementById('autoSummarizeLabel');
+            const on = isAutoSummarizeOnStop();
+            if (cb) cb.checked = on;
+            if (lbl) {
+                lbl.textContent = on
+                    ? 'สรุปอัตโนมัติหลังหยุดอัด'
+                    : 'บันทึกเสียงไว้ก่อน (ค่อยกดสรุปทีหลัง)';
+            }
+        }
+
+        function toggleAutoSummarizeOnStop(checked) {
+            localStorage.setItem(LS_AUTO_SUMMARIZE_REC, checked ? '1' : '0');
+            syncAutoSummarizeUI();
+            showToast(
+                checked
+                    ? 'เปิดสรุปอัตโนมัติหลังหยุดอัด'
+                    : 'ปิดสรุปอัตโนมัติ — หยุดอัดแล้วจะบันทึกเสียงไว้ก่อน',
+                'info'
+            );
+        }
+
         window.addEventListener('DOMContentLoaded', async () => {
             applyTheme(localStorage.getItem(LS_THEME) || 'light');
             syncSummaryOnlyUI();
+            syncAutoSummarizeUI();
             updateActiveModelTag();
             if (typeof navigator.mediaDevices?.getDisplayMedia !== 'function') {
                 const sel = document.getElementById('recordSourceSelector');
@@ -1755,7 +1793,7 @@
                 const statusTag = note.status === 'stage1_done'
                     ? `<span class="px-1.5 py-0.5 rounded bg-vermilion/15 text-vermilion dark:text-vermilion-dark font-semibold">รอสรุป S2</span>`
                     : (note.status === 'pending_api'
-                        ? `<span class="px-1.5 py-0.5 rounded bg-paper-border/60 dark:bg-graphite-border/60 text-paper-muted dark:text-graphite-muted font-semibold">เสียงสำรอง</span>`
+                        ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold">รอสรุป AI</span>`
                         : '');
                 const u = note.tokenUsage;
                 const costTag = (u && (u.stage1 || u.stage2) && Number.isFinite(u.estimatedThb))
@@ -2069,7 +2107,12 @@
                         const prefix = (activeMode === 'meeting' || activeMode === 'teams_only') ? 'TEAMS' : 'REC';
                         const dur = elapsedSeconds;
                         cleanupRecordingResources();
-                        processAudioFile(blob, recMime, `${prefix}_${timeTag}.${ext}`, dur);
+                        const recFileName = `${prefix}_${timeTag}.${ext}`;
+                        if (isAutoSummarizeOnStop()) {
+                            processAudioFile(blob, recMime, recFileName, dur);
+                        } else {
+                            saveRecordedAudioDraft(blob, recMime, recFileName, dur);
+                        }
                     };
                     mr.start(250);
                     return mr;
@@ -4166,6 +4209,53 @@ ${combinedDigests}`;
             };
         }
 
+        async function saveRecordedAudioDraft(blob, mimeType, fileName, durationSeconds) {
+            if (!blob || blob.size < 100) {
+                showToast('ไม่พบข้อมูลเสียงที่บันทึกได้ (ไฟล์เสียงว่างเปล่า) กรุณาลองใหม่อีกครั้ง', 'error');
+                return;
+            }
+            const noteId = 'note_' + Date.now();
+            const cleanMime = (mimeType || 'audio/mp4').split(';')[0].trim();
+            const glossaryText = (document.getElementById('glossaryInput')?.value || '').trim();
+            const { audioBuffer, audioStoredInOPFS } = await saveAudioForNote(noteId, blob);
+
+            const draftNote = {
+                id: noteId,
+                title: fileName,
+                createdAt: Date.now(),
+                durationSeconds: durationSeconds || 0,
+                template: selectedTemplate,
+                glossary: glossaryText,
+                pipelineMode: (getPipelineMode() === 'two_stage' && !isSummaryOnlyMode()) ? 'two_stage' : 'single_stage',
+                status: 'pending_api',
+                audioBuffer,
+                audioMimeType: cleanMime,
+                audioFileName: fileName,
+                audioStoredInOPFS,
+                fileUri: null,
+                fileUriExpiresAt: null,
+                compactTranscript: '',
+                summaryData: {
+                    title: fileName,
+                    tldr: 'บันทึกเสียงไว้แล้ว — กดเปิดโน้ตเพื่อฟังเสียงหรือกด "เริ่มถอดเสียงและสรุปด้วย AI" ทีหลังได้',
+                    keyTakeaways: [],
+                    speakerBreakdown: [],
+                    decisions: [],
+                    actionItems: [],
+                    transcript: []
+                },
+                speakerMap: {},
+                actionStates: [],
+                tokenUsage: null,
+                qaHistory: []
+            };
+
+            allNotesCache = [draftNote, ...allNotesCache.filter(n => n.id !== noteId)];
+            await dbPutNote(draftNote).catch(() => {});
+            await refreshHistoryList().catch(() => {});
+            showToast('บันทึกเสียงไว้ใน Archive แล้ว (กดเปิดโน้ตเพื่อสรุปด้วย AI ทีหลังได้)', 'success');
+        }
+
         async function processAudioFile(blob, mimeType, fileName, durationSeconds) {
             if (!blob || blob.size < 100) {
                 showToast('ไม่พบข้อมูลเสียงที่บันทึกได้ (ไฟล์เสียงว่างเปล่า) กรุณาลองใหม่อีกครั้ง', 'error');
@@ -4380,6 +4470,12 @@ ${combinedDigests}`;
             showToast(`สรุปบทสนทนาเรียบร้อยแล้ว${costMsg}${storageNotice}`, 'success');
         }
 
+        async function summarizePendingNote() {
+            if (!currentNote) return;
+            resummarizeSourceMode = 'audio';
+            await runResummarize(currentNote.template || selectedTemplate);
+        }
+
         async function retryCurrentNoteStage2() {
             if (!currentNote) return;
             const apiKey = getActiveApiKey();
@@ -4577,12 +4673,25 @@ ${combinedDigests}`;
             const retryBanner = document.getElementById('wsStage2RetryBanner');
             if (retryBanner) {
                 const needsStage2 = currentNote.status === 'stage1_done';
-                retryBanner.classList.toggle('hidden', !needsStage2);
+                const isPendingApi = currentNote.status === 'pending_api';
+                retryBanner.classList.toggle('hidden', !(needsStage2 || isPendingApi));
+                const rTitle = document.getElementById('wsStage2RetryTitle');
+                const rDesc = document.getElementById('wsStage2RetryDesc');
+                const rBtn = retryBanner.querySelector('button');
                 if (needsStage2) {
-                    const rTitle = document.getElementById('wsStage2RetryTitle');
-                    const rDesc = document.getElementById('wsStage2RetryDesc');
                     if (rTitle) rTitle.textContent = 'ถอดเสียง Stage 1 สำเร็จแล้ว — รอสรุป Stage 2';
-                    if (rDesc) rDesc.textContent = 'กดปุ่มด้านขวาเพื่อสรุป 5 ส่วนจาก Transcript ทันที (ไม่เสียค่าถอดเสียงซ้ำ)';
+                    if (rDesc) rDesc.textContent = 'กดปุ่มด้านล่างเพื่อสรุป 5 ส่วนจาก Transcript ทันที (ไม่เสียค่าถอดเสียงซ้ำ)';
+                    if (rBtn) {
+                        rBtn.textContent = 'รันสรุป Stage 2 อีกครั้ง (0 Audio Cost)';
+                        rBtn.onclick = retryCurrentNoteStage2;
+                    }
+                } else if (isPendingApi) {
+                    if (rTitle) rTitle.textContent = 'บันทึกเสียงไว้แล้ว — ยังไม่ได้สรุปด้วย AI';
+                    if (rDesc) rDesc.textContent = 'คุณสามารถฟังเสียง แก้ชื่อเรื่อง หรือกดปุ่มด้านล่างเพื่อเริ่มถอดเสียงและสรุป 5 ส่วนได้เลย';
+                    if (rBtn) {
+                        rBtn.textContent = 'เริ่มถอดเสียงและสรุปด้วย AI';
+                        rBtn.onclick = summarizePendingNote;
+                    }
                 }
             }
 
