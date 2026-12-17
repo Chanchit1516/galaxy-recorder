@@ -3885,7 +3885,7 @@ ${tpl.instruction}${glossaryBlock}
                 if (!totalDur || totalDur <= chunkDurationSec) return null;
 
                 const srcRate = audioBuf.sampleRate;
-                const targetRate = 16000;
+                const targetRate = 24000;
                 const numCh = audioBuf.numberOfChannels;
                 const channels = [];
                 for (let c = 0; c < numCh; c++) channels.push(audioBuf.getChannelData(c));
@@ -3893,7 +3893,7 @@ ${tpl.instruction}${glossaryBlock}
                 const srcLen = audioBuf.length;
                 const ratio = srcRate / targetRate;
                 const outLen = Math.floor(srcLen / ratio);
-                const mono16k = new Float32Array(outLen);
+                const mono24k = new Float32Array(outLen);
                 for (let i = 0; i < outLen; i++) {
                     const s0 = Math.floor(i * ratio);
                     const s1 = Math.min(srcLen, Math.max(s0 + 1, Math.floor((i + 1) * ratio)));
@@ -3903,7 +3903,7 @@ ${tpl.instruction}${glossaryBlock}
                         for (let c = 0; c < numCh; c++) sum += channels[c][s];
                         count += numCh;
                     }
-                    mono16k[i] = count > 0 ? (sum / count) : 0;
+                    mono24k[i] = count > 0 ? (sum / count) : 0;
                 }
 
                 const maxDurSec = Math.floor(totalDur);
@@ -3912,21 +3912,79 @@ ${tpl.instruction}${glossaryBlock}
                 for (let startSample = 0; startSample < outLen; startSample += samplesPerChunk) {
                     const endSample = Math.min(outLen, startSample + samplesPerChunk);
                     if (endSample - startSample < targetRate * 3) continue; // skip <3s tail
-                    const slice = mono16k.subarray(startSample, endSample);
-                    const wavBlob = encodePcm16MonoWavBlob(slice, targetRate);
                     const startSec = Math.floor(startSample / targetRate);
                     const endSec = Math.min(maxDurSec, Math.round(endSample / targetRate));
                     chunks.push({
-                        blob: wavBlob,
+                        startSample,
+                        endSample,
                         startSec,
                         endSec,
                         durationSec: Math.max(1, endSec - startSec)
                     });
                 }
-                return chunks.length >= 2 ? chunks : null;
+                return chunks.length >= 2 ? { chunks, monoSamples: mono24k, sampleRate: targetRate } : null;
             } finally {
                 ctx.close().catch(() => {});
             }
+        }
+
+        function buildStitchedChunkWav(monoSamples, sampleRate, ch, speakerSamples) {
+            const chunkSlice = monoSamples.subarray(ch.startSample, ch.endSample);
+            if (!speakerSamples || speakerSamples.size === 0) {
+                return {
+                    wavBlob: encodePcm16MonoWavBlob(chunkSlice, sampleRate),
+                    introDurSec: 0,
+                    introLegend: []
+                };
+            }
+
+            const gapSamples = Math.floor(0.4 * sampleRate);
+            const endPadSamples = Math.floor(0.6 * sampleRate);
+            const entries = Array.from(speakerSamples.entries()).slice(0, 6);
+            let introTotalSamples = 0;
+            const introLegend = [];
+
+            for (const [speakerName, ref] of entries) {
+                const segLen = Math.max(0, ref.endSample - ref.startSample);
+                if (segLen < sampleRate) continue;
+                const sSec = introTotalSamples / sampleRate;
+                introTotalSamples += segLen;
+                const eSec = introTotalSamples / sampleRate;
+                introLegend.push({
+                    speaker: speakerName,
+                    sid: ref.sid,
+                    startSample: ref.startSample,
+                    endSample: ref.endSample,
+                    startLabel: formatDuration(Math.floor(sSec)),
+                    endLabel: formatDuration(Math.ceil(eSec))
+                });
+                introTotalSamples += gapSamples;
+            }
+
+            if (introLegend.length === 0) {
+                return {
+                    wavBlob: encodePcm16MonoWavBlob(chunkSlice, sampleRate),
+                    introDurSec: 0,
+                    introLegend: []
+                };
+            }
+
+            introTotalSamples += endPadSamples;
+            const stitched = new Float32Array(introTotalSamples + chunkSlice.length);
+            let cursor = 0;
+            for (const item of introLegend) {
+                const refSlice = monoSamples.subarray(item.startSample, item.endSample);
+                stitched.set(refSlice, cursor);
+                cursor += refSlice.length + gapSamples;
+            }
+            cursor += endPadSamples;
+            stitched.set(chunkSlice, cursor);
+
+            return {
+                wavBlob: encodePcm16MonoWavBlob(stitched, sampleRate),
+                introDurSec: introTotalSamples / sampleRate,
+                introLegend
+            };
         }
 
         function normalizeChunkRelativeTimestamps(items, chunkDurSec) {
@@ -3970,58 +4028,111 @@ ${tpl.instruction}${glossaryBlock}
             if (!blob || durationSeconds <= 1080 || blob.size > 250 * 1024 * 1024) {
                 return null;
             }
-            setProcessingStep(2, 0, 'กำลังแบ่งไฟล์เสียงเป็นช่วงละ 15 นาทีเพื่อให้ถอดครบ 100%...');
-            let chunks = null;
+            setProcessingStep(2, 0, 'กำลังแบ่งไฟล์เสียง 24 kHz เป็นช่วงละ 15 นาที...');
+            let sliced = null;
             try {
-                chunks = await sliceAudioBlobToWavChunks(blob, 900);
+                sliced = await sliceAudioBlobToWavChunks(blob, 900);
             } catch (sliceErr) {
                 console.warn('On-device audio slicing failed, falling back to single-file Stage 1:', sliceErr);
                 return null;
             }
-            if (!chunks || chunks.length < 2) return null;
+            if (!sliced || !sliced.chunks || sliced.chunks.length < 2) return null;
 
+            const { chunks, monoSamples, sampleRate } = sliced;
             const mergedTranscript = [];
             const mergedRegistry = {};
+            const speakerSamples = new Map(); // speakerName -> { sid, startSample, endSample, dur }
             let combinedUsage = null;
 
             for (let i = 0; i < chunks.length; i++) {
                 const ch = chunks[i];
                 const startLbl = formatDuration(ch.startSec);
                 const endLbl = formatDuration(ch.endSec);
-                const chunkDurLbl = formatDuration(ch.durationSec);
                 setProcessingStep(2, 0, `Stage 1: ถอดเสียงช่วงที่ ${i + 1}/${chunks.length} (${startLbl}–${endLbl})...`);
 
-                const regLines = Object.entries(mergedRegistry).map(([k, v]) => `@${k}=${v}`);
-                const continuityHint = i > 0
-                    ? [
-                        ...regLines,
-                        `(ไฟล์เสียงช่วงนี้เริ่มต้นที่ 00:00 ถึง ${chunkDurLbl} เท่านั้น — ให้ระบุเวลาเริ่มจาก 00:00 และหากได้ยินเสียงคนใหม่ที่ยังไม่มีในรายการด้านบน ให้สร้าง @S3, @S4... เพิ่มทันที ห้ามยัดรวมกับคนเดิม)`
-                    ].join('\n')
-                    : '';
+                const { wavBlob, introDurSec, introLegend } = buildStitchedChunkWav(
+                    monoSamples,
+                    sampleRate,
+                    ch,
+                    i > 0 ? speakerSamples : null
+                );
+
+                const totalChunkDurSec = ch.durationSec + Math.round(introDurSec);
+                const introEndLbl = formatDuration(Math.round(introDurSec));
+                const totalEndLbl = formatDuration(totalChunkDurSec);
+
+                let continuityHint = '';
+                if (i > 0) {
+                    const regLines = Object.entries(mergedRegistry).map(([k, v]) => `@${k}=${v}`);
+                    if (introLegend.length > 0) {
+                        const legendLines = introLegend.map(l => `- ${l.startLabel}–${l.endLabel} = เสียงของ ${l.speaker} (@${l.sid})`);
+                        continuityHint = [
+                            ...regLines,
+                            `ช่วง 00:00–${introEndLbl} ของไฟล์นี้เป็น "เสียงตัวอย่างอ้างอิง" (ห้ามถอดเสียงช่วงนี้ซ้ำ):`,
+                            ...legendLines,
+                            `(ให้เริ่มถอดเสียงเนื้อหาจริงตั้งแต่ ${introEndLbl} ถึง ${totalEndLbl} โดยเทียบน้ำเสียงจากตัวอย่างด้านบน และหากมีเสียงคนใหม่ที่ไม่อยู่ในตัวอย่างให้สร้าง @S3, @S4... เพิ่มทันที ห้ามยัดรวมกับคนเดิม)`
+                        ].join('\n');
+                    } else {
+                        continuityHint = [
+                            ...regLines,
+                            `(ไฟล์เสียงช่วงนี้เริ่มต้นที่ 00:00 ถึง ${formatDuration(ch.durationSec)} เท่านั้น — ให้ระบุเวลาเริ่มจาก 00:00 และหากได้ยินเสียงคนใหม่ให้สร้าง @S3, @S4... เพิ่มทันที)`
+                        ].join('\n');
+                    }
+                }
 
                 let chAudioPart;
-                if (ch.blob.size < INLINE_THRESHOLD_BYTES) {
-                    const b64 = await blobToBase64(ch.blob);
+                if (wavBlob.size < INLINE_THRESHOLD_BYTES) {
+                    const b64 = await blobToBase64(wavBlob);
                     chAudioPart = { inlineData: { mimeType: 'audio/wav', data: b64 } };
                 } else {
-                    const up = await uploadLargeFileResumable(ch.blob, 'audio/wav', `chunk_${i + 1}.wav`, apiKey);
+                    const up = await uploadLargeFileResumable(wavBlob, 'audio/wav', `chunk_${i + 1}.wav`, apiKey);
                     chAudioPart = { fileData: { mimeType: up.mimeType, fileUri: up.uri } };
                 }
 
-                const res = await runStage1Transcription(chAudioPart, ch.durationSec, glossaryText, apiKey, stage1Model, thinkOff, continuityHint);
+                const res = await runStage1Transcription(chAudioPart, totalChunkDurSec, glossaryText, apiKey, stage1Model, thinkOff, continuityHint);
                 combinedUsage = mergeUsageMetadata(combinedUsage, res.usage);
 
-                const normItems = normalizeChunkRelativeTimestamps(res.transcript, ch.durationSec);
-                for (const t of normItems) {
+                const strippedItems = (res.transcript || [])
+                    .filter(t => introDurSec <= 0 || (Number(t.seconds) || 0) >= Math.max(0, introDurSec - 0.5))
+                    .map(t => ({
+                        ...t,
+                        seconds: Math.max(0, (Number(t.seconds) || 0) - introDurSec)
+                    }));
+
+                const normItems = normalizeChunkRelativeTimestamps(strippedItems, ch.durationSec);
+                for (let idx = 0; idx < normItems.length; idx++) {
+                    const t = normItems[idx];
                     const absSec = t.relSeconds + ch.startSec;
                     const recentDup = mergedTranscript.slice(-5).some(prev => prev.text === t.text && Math.abs((prev.seconds || 0) - absSec) <= 180);
                     if (recentDup) continue;
+
                     mergedTranscript.push({
                         speaker: t.speaker,
                         timestamp: formatDuration(absSec),
                         seconds: absSec,
                         text: t.text
                     });
+
+                    // Capture a 2.5-5s voice sample for this speaker from PCM if we don't have a good one yet
+                    const nextRelSec = (idx + 1 < normItems.length) ? normItems[idx + 1].relSeconds : ch.durationSec;
+                    const segDur = Math.max(0, nextRelSec - t.relSeconds);
+                    const existingSample = speakerSamples.get(t.speaker);
+                    if ((!existingSample || (segDur >= 2.5 && existingSample.dur < 2.5)) && segDur >= 1.5) {
+                        const sampleDur = Math.min(5, Math.max(2, segDur));
+                        const sStart = Math.min(monoSamples.length - 1, Math.floor(absSec * sampleRate));
+                        const sEnd = Math.min(monoSamples.length, sStart + Math.floor(sampleDur * sampleRate));
+                        if (sEnd - sStart >= sampleRate * 1.5) {
+                            const sid = `S${speakerSamples.has(t.speaker) ? existingSample.sidNum : speakerSamples.size + 1}`;
+                            const sidNum = speakerSamples.has(t.speaker) ? existingSample.sidNum : speakerSamples.size + 1;
+                            speakerSamples.set(t.speaker, {
+                                sid,
+                                sidNum,
+                                startSample: sStart,
+                                endSample: sEnd,
+                                dur: (sEnd - sStart) / sampleRate
+                            });
+                        }
+                    }
                 }
                 Object.assign(mergedRegistry, res.speakerRegistry || {});
             }
