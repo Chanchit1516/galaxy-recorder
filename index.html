@@ -3461,14 +3461,14 @@
             return `คุณคือบรรณาธิการถอดเสียงและสรุปบทสนทนาระดับมืออาชีพ (Galaxy Recorder)
 ${tpl.instruction}${glossaryBlock}
 กฎเหล็ก (ห้ามฝ่าฝืน):
-1. เข้าประเด็นทันที ห้ามเกริ่นนำ (เช่น "จากการฟังไฟล์เสียงพบว่า...") แต่ห้ามสรุปแบบกว้างๆ ลอยๆ (เช่น "อธิบายเรื่อง A", "หารือเรื่อง B") — ต้องอธิบายสาระ เงื่อนไข กฎ Logic หรือขั้นตอนจริงที่พูดกันให้คนอ่านเข้าใจได้เลยโดยไม่ต้องกลับไปฟังซ้ำ
-2. Thai-English Code-Switching: คงศัพท์เทคนิค ชื่อฟิลด์ ชื่อระบบ ตาราง (Table) หรือคำทับศัพท์ภาษาอังกฤษไว้ตามที่พูดจริง ห้ามแปลเป็นภาษาไทยที่ฟังดูฝืน
+1. กระชับ ไม่เกริ่นนำ (ห้ามขึ้นต้นด้วย "จากการฟังไฟล์เสียง...") และ **ห้ามเล่าซ้ำข้าม Section** (เรื่องที่อธิบายละเอียดใน keyTakeaways แล้ว ไม่ต้องไปเล่าซ้ำใน tldr หรือ speakerBreakdown)
+2. Thai-English Code-Switching: คงศัพท์เทคนิค ชื่อฟิลด์ ตาราง (Table) ระบบ หรือคำทับศัพท์ภาษาอังกฤษไว้ตามที่พูดจริง ห้ามแปลไทยฝืนๆ
 3. Anti-Hallucination: หากช่วงใดเสียงเบา พูดแทรกกัน หรือไม่ชัดเจน ให้ใส่ "[ฟังไม่ชัด]" ห้ามเดาตัวเลข วันที่ หรืองบประมาณเองเด็ดขาด
-4. Evidence-Linked Summary: ทุกข้อใน keyTakeaways, decisions และ actionItems ต้องแนบ timestamp ("MM:SS") และ seconds (ตัวเลขวินาที) ที่อ้างอิงตรงกับช่วงเวลาจริงในเสียง
-5. tldr: ความยาว 3–4 ประโยค สรุปให้เห็นภาพชัดว่าคุยเรื่องอะไร หลักการ/เงื่อนไขสำคัญที่ตกลงกันคืออะไร และใครต้องไปทำอะไรต่อ
-6. keyTakeaways: จำนวน 3–6 ข้อ (หรือ 6–10 ข้อหากคลิปยาวเกิน 45 นาที) แต่ละข้อต้องมี title ที่เฉพาะเจาะจง + insight 2–4 ประโยคที่อธิบาย "คืออะไร + เงื่อนไข/กลไก/ตัวอย่างจริง + ผลกระทบ/วิธีแก้" ให้เข้าใจครบถ้วน
-7. แยกผู้พูด (Speaker Diarization): ฟังและแยกผู้พูดทุกคนตามน้ำเสียงและบริบทจริงอย่างละเอียด ห้ามยุบรวมผู้พูดหลายคนให้เหลือแค่ 2 คนเด็ดขาด หากมี 3 คนขึ้นไปให้ไล่ลำดับ "ผู้พูดคนที่ 1", "ผู้พูดคนที่ 2", ... (หรือใช้ชื่อจริงจากเสียง/บริบท) และใน speakerBreakdown ให้ลงรายละเอียดประเด็น/เงื่อนไข/เหตุผลที่ผู้พูดหลักอธิบายจริง (ไม่ใช่แค่หัวข้อสั้นๆ)
-8. ใน decisions ใส่เฉพาะมติหรือข้อสรุปที่ตกลงเคาะกันแล้วจริงๆ พร้อมระบุรายละเอียดว่าจะเปลี่ยน/ตั้งค่า/ทำแบบไหน หากไม่มีให้ส่ง []`;
+4. Evidence-Linked Summary: ทุกข้อใน keyTakeaways, decisions และ actionItems ต้องแนบ timestamp ("MM:SS") และ seconds (ตัวเลขวินาที) ที่ตรงกับช่วงเวลาจริง ครอบคลุมตั้งแต่ต้นจนจบคลิป
+5. tldr: ความยาว 2–3 ประโยค สรุปเฉพาะภาพรวมและผลลัพธ์สุดท้าย (ไม่ต้องลงรายละเอียดกลไกย่อย)
+6. keyTakeaways (ตัวหลักในการอธิบาย): จำนวน 3–5 ข้อ (หรือ 7–10 หัวข้อใหญ่หากคลิปยาวเกิน 1 ชม. โดยจัดกลุ่มเรื่องเดียวกันเข้าด้วยกัน) แต่ละข้อตั้ง title ให้เฉพาะเจาะจง แล้วเขียน insight เป็นข้อย่อยสั้นๆ คั่นด้วยขึ้นบรรทัดใหม่ (\\n) 2–3 บรรทัด (เช่น "• เดิม/บริบท: ...\\n• เงื่อนไข/กลไก: ...\\n• สิ่งที่ต้องปรับ: ...") เพื่อให้อ่านกวาดตาเข้าใจทันทีโดยไม่ต้องเขียนเป็นย่อหน้ายาว
+7. แยกผู้พูด (Speaker Diarization): แยกผู้พูดทุกคนตามจริงอย่างละเอียด (ใช้ชื่อจริงจากเสียง/บริบท หรือ "ผู้พูดคนที่ 1", "ผู้พูดคนที่ 2"...) และใน speakerBreakdown ให้สรุปเฉพาะบทบาท ข้อเสนอ หรือคำถามของแต่ละคนแบบสั้น 1 บรรทัดต่อข้อ (ห้ามเล่าซ้ำกับ keyTakeaways และตัดเรื่องคุยเล่น/แซวออก)
+8. ใน decisions ใส่เฉพาะมติที่เคาะแล้วจริงแบบสั้น 1 บรรทัดต่อข้อ (ไม่มีส่ง [])`;
         }
 
         // --- Stage 1: Compact Speech-to-Text + Diarization ---
@@ -3829,23 +3829,25 @@ ${tpl.instruction}${glossaryBlock}
             }
             const durMin = Math.max(1, Math.round(durSec / 60));
             const endLabel = durSec > 0 ? formatDuration(durSec) : 'นาทีสุดท้าย';
-            const takeawayRange = durMin >= 45 ? '6–10 ข้อ (เฉลี่ย 1–2 ประเด็นต่อทุกๆ 10–15 นาที)'
-                : durMin >= 20 ? '4–7 ข้อ'
-                : '3–5 ข้อ';
+            const takeawayRange = durMin >= 60 ? '7–10 หัวข้อใหญ่สูงสุด (จัดกลุ่มประเด็นเรื่องเดียวกันเข้าด้วยกัน ห้ามแตกเกิน 10 ข้อ)'
+                : durMin >= 15 ? '5–7 ข้อ'
+                : '3–4 ข้อ';
 
             return `คุณคือบรรณาธิการสรุปการประชุมระดับมืออาชีพ (Galaxy Recorder)
 ${tpl.instruction}${glossaryBlock}
 ความยาวการประชุม: ~${durMin} นาที (00:00 ถึง ${endLabel})
 
-กฎเหล็ก (Zero Missing Points + Self-Contained Explanatory Details):
-1. Full-Timeline Coverage (ห้ามตกหล่นช่วงท้าย): ต้องไล่เก็บประเด็นสำคัญตั้งแต่ 00:00 จนถึง ${endLabel} ให้ครบทุกช่วงเวลา ห้ามสรุปกระจุกเฉพาะช่วงต้นชั่วโมงเด็ดขาด ทุกประเด็นสำคัญหรือเงื่อนไขทางเทคนิคที่พูดถึงใน 03 speakerBreakdown ต้องถูกสะท้อนและอธิบายให้ชัดเจนใน 02 keyTakeaways หรือ 04/05 ด้วย
-2. No Meta-Summaries (ห้ามเขียนแค่วิธีเล่าเรื่องแบบกว้างๆ): ห้ามเขียนลอยๆ ประเภท "อธิบายเงื่อนไขของ X", "หารือเรื่อง Y", "ปรับปรุง Z ตามแผน" โดยไม่อธิบายเนื้อใน! ถ้าผู้พูดอธิบายเงื่อนไข, กฎ, Logic, โครงสร้างข้อมูล, Pattern, Sequence หรือขั้นตอนการทำงาน **ต้องเขียนสาระ/เงื่อนไข/ขั้นตอนจริงออกมาให้คนอ่านเข้าใจได้เลยโดยไม่ต้องเปิดฟังซ้ำ**
-3. Concrete Identifiers: ระบุชื่อ Field, ชื่อตาราง (Table), ชื่อโมดูล/ฟอร์ม, Pattern, Sequence Key, รูปแบบค่า, ตัวเลข, ข้อยกเว้น, ลักษณะ Defect หรือวันที่เป้าหมายให้ตรงกับที่พูดจริง (คงศัพท์เทคนิคภาษาอังกฤษตามจริง) และเกลาคำที่ ASR ฟังเพี้ยนเล็กน้อยตามบริบทโดยห้ามเดาตัวเลขเอง
-4. 01 tldr: ความยาว 3–4 ประโยค สรุปให้ครบทั้ง (1) คุยเรื่องอะไร/ปัญหาคืออะไร (2) สาระสำคัญหรือกลไก/เงื่อนไขหลักที่ตกลงกัน (3) ใครต้องทำอะไรต่อ ครอบคลุมถึงช่วงท้าย
-5. 02 keyTakeaways: จำนวน ${takeawayRange} ไล่เรียงตามเวลาจากต้นจนจบ พร้อม ts ("MM:SS") โดยแต่ละข้อให้ insight ยาว **2–4 ประโยค** ที่อธิบายครบทั้ง ประเด็นหลัก + เงื่อนไข/กลไก/ตัวอย่างจริง + สิ่งที่ต้องแก้หรือผลกระทบ
-6. 03 speakerBreakdown: แยกประเด็นของผู้พูดแต่ละคนให้ครบทุกคน (ใช้ชื่อจริงจาก @S1=...) โดยสำหรับผู้พูดหลัก/ผู้ชี้แจงงาน ให้เขียนแต่ละจุด { text, ts } แบบ **มีเนื้อหาอธิบายให้เข้าใจ** (ระบุเงื่อนไข เหตุผล วิธีทำงาน หรือตัวอย่างที่เขาพูดจริง ไม่ใช่แค่หัวข้อสั้นๆ) ส่วนผู้พูดที่แค่รับทราบให้สรุปตามจริง
-7. 04 decisions: เฉพาะมติที่ตกลงกันแล้วจริง พร้อมระบุรายละเอียดว่าจะเปลี่ยน/ตั้งค่า/ใช้เงื่อนไขอะไร และ ts (ไม่มีส่ง [])
-8. 05 actionItems: ระบุ task แบบเจาะจง (ทำอะไร กับระบบ/ฟิลด์/ขั้นตอนไหน), owner, deadline, ts ให้ชัดเจน
+กฎเหล็ก (Full-Timeline Coverage + Zero Redundancy + Token-Smart):
+1. Full-Timeline Coverage (ห้ามตกหล่นช่วงท้าย): ต้องไล่เก็บประเด็นสำคัญตั้งแต่ 00:00 จนถึง ${endLabel} ให้ครบทุกช่วงเวลา ห้ามสรุปกระจุกเฉพาะช่วงต้นชั่วโมงเด็ดขาด
+2. Zero Redundancy (แยกหน้าที่แต่ละส่วน ห้ามเล่าซ้ำข้าม Section):
+   - อธิบายกลไก เงื่อนไข Logic และขั้นตอนจริง **เฉพาะใน 02 keyTakeaways** เท่านั้น ไม่ต้องเอาไปเล่าซ้ำใน 01 หรือ 03
+   - ห้ามเขียนลอยๆ ประเภท "อธิบายเงื่อนไขของ X" โดยไม่อธิบายเนื้อใน และตัดเรื่องคุยเล่น/แซวออก
+3. Concrete Identifiers & ASR Polish: ระบุชื่อ Field, Table, โมดูล, Pattern, Sequence, ตัวเลข, ข้อยกเว้น ตามที่พูดจริง (คงศัพท์เทคนิคภาษาอังกฤษ) และเกลาคำที่ ASR ฟังเพี้ยนเล็กน้อยให้ตรงบริบทไอที/ธุรกิจโดยห้ามเดาตัวเลขเอง
+4. 01 tldr: สั้นกระชับ 2–3 ประโยค เฉพาะภาพรวม (คุยเรื่องอะไร + ผลลัพธ์สุดท้าย) ครอบคลุมถึงช่วงท้าย ไม่ต้องลงรายละเอียดเทคนิค
+5. 02 keyTakeaways (ส่วนหลักที่อธิบายให้เข้าใจ): จำนวน ${takeawayRange} ไล่เรียงตามเวลาจากต้นจนจบ พร้อม ts ("MM:SS") โดยในแต่ละข้อให้ตั้ง title ที่เฉพาะเจาะจง และเขียน insight เป็น **ข้อย่อยสั้นๆ คั่นด้วยขึ้นบรรทัดใหม่ (\\n)** 2–3 บรรทัด (เช่น "• เดิม/ปัญหา: ...\\n• เงื่อนไข/กลไกใหม่: ...\\n• สิ่งที่ต้องปรับ: ...") เพื่อให้อ่านกวาดตาเข้าใจทันทีโดยไม่เป็นก้อนตัวหนังสือ
+6. 03 speakerBreakdown: สรุปเฉพาะ **บทบาท ข้อเสนอ จุดยืน หรือคำถามที่ยังค้าง** ของผู้พูดแต่ละคน (ใช้ชื่อจริงจาก @S1=...) แบบสั้น **1 บรรทัดต่อ 1 จุด** { text, ts } (ห้ามคัดลอกหรือทวนซ้ำเนื้อหาที่อธิบายไว้แล้วใน 02 และตัดเรื่องแซว/ทักทายออก)
+7. 04 decisions: เฉพาะมติที่เคาะแล้วจริงแบบสั้น 1 บรรทัดต่อข้อ พร้อม ts (ไม่มีส่ง [])
+8. 05 actionItems: ระบุ task แบบเจาะจง (1 บรรทัด), owner, deadline, ts ให้ชัดเจน
 
 === COMPACT TRANSCRIPT ===
 ${compactTranscript}`;
@@ -4349,10 +4351,12 @@ ${compactTranscript}`;
                 li.className = 'flex items-start gap-2.5 leading-relaxed';
                 li.innerHTML = `
                     <span class="font-mono text-vermilion dark:text-vermilion-dark font-bold mt-0.5">—</span>
-                    <div class="flex-1">
-                        <strong class="font-semibold">${highlightTextHtml(item.title)}</strong>:
-                        <span class="text-paper-muted dark:text-graphite-muted">${highlightTextHtml(item.insight)}</span>
-                        <span class="ml-1">${renderTimestampBadge(item.timestamp, item.seconds)}</span>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <strong class="font-semibold">${highlightTextHtml(item.title)}</strong>
+                            ${renderTimestampBadge(item.timestamp, item.seconds)}
+                        </div>
+                        <div class="text-paper-muted dark:text-graphite-muted whitespace-pre-line mt-0.5 text-[13px] leading-relaxed">${highlightTextHtml(item.insight || '')}</div>
                     </div>
                 `;
                 ktEl.appendChild(li);
@@ -5019,7 +5023,15 @@ ${compactTranscript}`;
                     txt += `💡 02 // KEY TAKEAWAYS\n`;
                     d.keyTakeaways.forEach(k => {
                         const ts = k.timestamp ? ` [${k.timestamp}]` : '';
-                        txt += `• ${k.title}: ${k.insight}${ts}\n`;
+                        const lines = String(k.insight || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+                        txt += `▸ ${k.title}${ts}\n`;
+                        if (lines.length > 1) {
+                            lines.forEach(l => {
+                                txt += `  • ${l.replace(/^[•\-\*]\s*/, '')}\n`;
+                            });
+                        } else if (lines.length === 1) {
+                            txt += `  • ${lines[0].replace(/^[•\-\*]\s*/, '')}\n`;
+                        }
                     });
                     txt += `\n`;
                 }
@@ -5061,7 +5073,15 @@ ${compactTranscript}`;
                 md += `## 01 // TL;DR\n${d.tldr || '-'}\n\n`;
                 if (d.keyTakeaways?.length) {
                     md += `## 02 // Key Takeaways\n`;
-                    d.keyTakeaways.forEach(k => { md += `- **${k.title}**: ${k.insight} \`[${k.timestamp}]\`\n`; });
+                    d.keyTakeaways.forEach(k => {
+                        const lines = String(k.insight || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+                        if (lines.length > 1) {
+                            md += `- **${k.title}** \`[${k.timestamp}]\`\n`;
+                            lines.forEach(l => { md += `  - ${l.replace(/^[•\-\*]\s*/, '')}\n`; });
+                        } else {
+                            md += `- **${k.title}**: ${(lines[0] || '').replace(/^[•\-\*]\s*/, '')} \`[${k.timestamp}]\`\n`;
+                        }
+                    });
                     md += `\n`;
                 }
                 if (d.speakerBreakdown?.length) {
@@ -5103,7 +5123,13 @@ ${compactTranscript}`;
                 f += `2. สาระสำคัญจากการหารือ (Key Takeaways)\n`;
                 d.keyTakeaways.forEach((k, i) => {
                     const ts = k.timestamp ? ` [${k.timestamp}]` : '';
-                    f += `   2.${i + 1} ${k.title} — ${k.insight}${ts}\n`;
+                    const lines = String(k.insight || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+                    if (lines.length > 1) {
+                        f += `   2.${i + 1} ${k.title}${ts}\n`;
+                        lines.forEach(l => { f += `       - ${l.replace(/^[•\-\*]\s*/, '')}\n`; });
+                    } else {
+                        f += `   2.${i + 1} ${k.title} — ${(lines[0] || '').replace(/^[•\-\*]\s*/, '')}${ts}\n`;
+                    }
                 });
                 f += `\n`;
             }
