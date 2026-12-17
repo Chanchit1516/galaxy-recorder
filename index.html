@@ -1191,22 +1191,70 @@
             return { thinkingLevel: level };
         }
 
-        function estimateModelRatesUsdPer1M(modelId) {
+        function estimateModelRatesUsdPer1M(modelId, promptTokens = 0) {
             const m = (modelId || '').toLowerCase();
-            if (m.includes('flash-lite') || m.includes('lite')) {
-                return { textInRate: 0.10, audioInRate: 0.70, outRate: 0.40 };
+            // Flash-Lite models (check specific versions before generic fallback)
+            if (m.includes('2.5') && m.includes('lite')) {
+                return { textInRate: 0.10, audioInRate: 0.30, outRate: 0.40 };
             }
-            if (m.includes('flash')) {
+            if (m.includes('3.1') && m.includes('lite')) {
+                return { textInRate: 0.25, audioInRate: 0.50, outRate: 1.50 };
+            }
+            if (m.includes('3.5') && m.includes('lite')) {
+                return { textInRate: 0.30, audioInRate: 0.30, outRate: 2.50 };
+            }
+            if (m.includes('flash-lite') || m.includes('lite')) {
+                return { textInRate: 0.30, audioInRate: 0.30, outRate: 2.50 };
+            }
+
+            // Flash models
+            if (m.includes('3.8') && m.includes('flash')) {
+                return { textInRate: 0.75, audioInRate: 0.75, outRate: 3.75 };
+            }
+            if (m.includes('3.6') && m.includes('flash')) {
+                return { textInRate: 1.50, audioInRate: 1.50, outRate: 7.50 };
+            }
+            if (m.includes('3') && m.includes('flash')) {
+                return { textInRate: 0.50, audioInRate: 1.00, outRate: 3.00 };
+            }
+            if (m.includes('2.5') && m.includes('flash')) {
                 return { textInRate: 0.30, audioInRate: 1.00, outRate: 2.50 };
             }
-            // Pro / Hydrogen / Flagship tier estimate
-            return { textInRate: 1.25, audioInRate: 1.25, outRate: 10.00 };
+            if (m.includes('flash')) {
+                return { textInRate: 0.50, audioInRate: 1.00, outRate: 3.00 };
+            }
+
+            // Gemini 4 family
+            if (m.includes('hydrogen')) {
+                return { textInRate: 1.50, audioInRate: 1.50, outRate: 7.50 };
+            }
+            if (m.includes('neon')) {
+                return { textInRate: 3.00, audioInRate: 3.00, outRate: 15.00 };
+            }
+            if (m.includes('carbon') || m.includes('argon')) {
+                return { textInRate: 4.00, audioInRate: 4.00, outRate: 20.00 };
+            }
+
+            // Pro models (with >200K context tier)
+            if (m.includes('3.1') && m.includes('pro')) {
+                return promptTokens > 200000
+                    ? { textInRate: 4.00, audioInRate: 4.00, outRate: 18.00 }
+                    : { textInRate: 2.00, audioInRate: 2.00, outRate: 12.00 };
+            }
+            if (m.includes('2.5') && m.includes('pro')) {
+                return promptTokens > 200000
+                    ? { textInRate: 2.50, audioInRate: 2.50, outRate: 15.00 }
+                    : { textInRate: 1.25, audioInRate: 1.25, outRate: 10.00 };
+            }
+
+            // Fallback flagship estimate
+            return { textInRate: 1.50, audioInRate: 1.50, outRate: 7.50 };
         }
 
         function computeStageCostUsd(modelId, usageMeta, isAudioStage = false) {
             if (!usageMeta) return 0;
-            const { textInRate, audioInRate, outRate } = estimateModelRatesUsdPer1M(modelId);
             const promptTok = usageMeta.promptTokenCount || 0;
+            const { textInRate, audioInRate, outRate } = estimateModelRatesUsdPer1M(modelId, promptTok);
             let audioTok = usageMeta.audioInputTokens || 0;
             let textTok = usageMeta.textInputTokens || 0;
 
