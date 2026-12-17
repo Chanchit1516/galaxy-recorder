@@ -3461,14 +3461,14 @@
             return `คุณคือบรรณาธิการถอดเสียงและสรุปบทสนทนาระดับมืออาชีพ (Galaxy Recorder)
 ${tpl.instruction}${glossaryBlock}
 กฎเหล็ก (ห้ามฝ่าฝืน):
-1. กระชับ ไม่เกริ่นนำ (ห้ามขึ้นต้นด้วย "จากการฟังไฟล์เสียง...") และ **ห้ามเล่าซ้ำข้าม Section** (เรื่องที่อธิบายละเอียดใน keyTakeaways แล้ว ไม่ต้องไปเล่าซ้ำใน tldr หรือ speakerBreakdown)
+1. กระชับ ไม่เกริ่นนำ (ห้ามขึ้นต้นด้วย "จากการฟังไฟล์เสียง...") และไม่เล่าซ้ำแบบก๊อปคำกันข้าม Section แต่ต้องเก็บสาระให้ครบตั้งแต่ต้นคลิป กลางคลิป จนถึงวินาทีสุดท้าย
 2. Thai-English Code-Switching: คงศัพท์เทคนิค ชื่อฟิลด์ ตาราง (Table) ระบบ หรือคำทับศัพท์ภาษาอังกฤษไว้ตามที่พูดจริง ห้ามแปลไทยฝืนๆ
 3. Anti-Hallucination: หากช่วงใดเสียงเบา พูดแทรกกัน หรือไม่ชัดเจน ให้ใส่ "[ฟังไม่ชัด]" ห้ามเดาตัวเลข วันที่ หรืองบประมาณเองเด็ดขาด
 4. Evidence-Linked Summary: ทุกข้อใน keyTakeaways, decisions และ actionItems ต้องแนบ timestamp ("MM:SS") และ seconds (ตัวเลขวินาที) ที่ตรงกับช่วงเวลาจริง ครอบคลุมตั้งแต่ต้นจนจบคลิป
-5. tldr: ความยาว 2–3 ประโยค สรุปเฉพาะภาพรวมและผลลัพธ์สุดท้าย (ไม่ต้องลงรายละเอียดกลไกย่อย)
-6. keyTakeaways (ตัวหลักในการอธิบาย): จำนวน 3–5 ข้อ (หรือ 7–10 หัวข้อใหญ่หากคลิปยาวเกิน 1 ชม. โดยจัดกลุ่มเรื่องเดียวกันเข้าด้วยกัน) แต่ละข้อตั้ง title ให้เฉพาะเจาะจง แล้วเขียน insight เป็นข้อย่อยสั้นๆ คั่นด้วยขึ้นบรรทัดใหม่ (\\n) 2–3 บรรทัด (เช่น "• เดิม/บริบท: ...\\n• เงื่อนไข/กลไก: ...\\n• สิ่งที่ต้องปรับ: ...") เพื่อให้อ่านกวาดตาเข้าใจทันทีโดยไม่ต้องเขียนเป็นย่อหน้ายาว
-7. แยกผู้พูด (Speaker Diarization): แยกผู้พูดทุกคนตามจริงอย่างละเอียด (ใช้ชื่อจริงจากเสียง/บริบท หรือ "ผู้พูดคนที่ 1", "ผู้พูดคนที่ 2"...) และใน speakerBreakdown ให้สรุปเฉพาะบทบาท ข้อเสนอ หรือคำถามของแต่ละคนแบบสั้น 1 บรรทัดต่อข้อ (ห้ามเล่าซ้ำกับ keyTakeaways และตัดเรื่องคุยเล่น/แซวออก)
-8. ใน decisions ใส่เฉพาะมติที่เคาะแล้วจริงแบบสั้น 1 บรรทัดต่อข้อ (ไม่มีส่ง [])`;
+5. tldr: ความยาว 3–4 ประโยค ครอบคลุมภาพรวมตั้งแต่ต้น–กลาง–ท้ายและบทสรุปสุดท้าย
+6. keyTakeaways: จำนวน 3–5 ข้อ (หรือ 6–9 ข้อสำหรับคลิป 45–90 นาที / สูงสุด 8–12 หัวข้อใหญ่สำหรับ >90 นาที โดยจัดกลุ่มเรื่องเดียวกันเข้าด้วยกัน) แต่ละข้อตั้ง title ให้เฉพาะเจาะจง แล้วเขียน insight เป็นข้อย่อยสั้นๆ คั่นด้วยขึ้นบรรทัดใหม่ (\\n) 2–3 บรรทัด (เช่น "• ปัญหา/บริบท: ...\\n• เงื่อนไข/กลไก: ...\\n• สิ่งที่ต้องปรับ: ...")
+7. แยกผู้พูด (Speaker Diarization): แยกผู้พูดทุกคนตามจริงอย่างละเอียด (ใช้ชื่อจริงจากเสียง/บริบท หรือ "ผู้พูดคนที่ 1", "ผู้พูดคนที่ 2"...) และใน speakerBreakdown ให้ครอบคลุมบทบาท ข้อเสนอ คำอธิบาย และคำถามที่มีสาระของผู้พูดหลักตลอดคลิป จุดละ 1–2 ประโยคสั้นๆ (ตัดคำทักทาย/แซว/คำว่า "รับฟังอย่างเดียว" ออก)
+8. ใน decisions ใส่ให้ครบทุกมติตลอดคลิป จุดละ 1–2 ประโยค ระบุชัดว่าตกลงเปลี่ยน/ตั้งค่าอะไรและมีเงื่อนไขใด พร้อมเวลา (ไม่มีส่ง []) ส่วน actionItems ให้ครบทุกงานตลอดคลิป ระบุ task ให้ชัดทั้งขอบเขตและเงื่อนไขลำดับก่อน-หลัง, owner, และ deadline (ถ้าไม่ระบุให้เขียน "ไม่ระบุ")`;
         }
 
         // --- Stage 1: Compact Speech-to-Text + Diarization ---
@@ -3519,12 +3519,16 @@ ${tpl.instruction}${glossaryBlock}
                     const speakerName = speakerRegistry[sid] || rawSpk;
                     const text = pipeMatch[3].trim();
                     if (text) {
-                        transcript.push({
-                            speaker: speakerName,
-                            timestamp: ts,
-                            seconds: parseTimestampToSeconds(ts),
-                            text
-                        });
+                        const sec = parseTimestampToSeconds(ts);
+                        const prev = transcript[transcript.length - 1];
+                        if (!(prev && prev.text === text && Math.abs((prev.seconds || 0) - sec) <= 2)) {
+                            transcript.push({
+                                speaker: speakerName,
+                                timestamp: ts,
+                                seconds: sec,
+                                text
+                            });
+                        }
                     }
                     continue;
                 }
@@ -3536,12 +3540,16 @@ ${tpl.instruction}${glossaryBlock}
                     const speakerName = speakerRegistry[rawSpk.toUpperCase()] || rawSpk;
                     const text = colonMatch[3].trim();
                     if (text) {
-                        transcript.push({
-                            speaker: speakerName,
-                            timestamp: ts,
-                            seconds: parseTimestampToSeconds(ts),
-                            text
-                        });
+                        const sec = parseTimestampToSeconds(ts);
+                        const prev = transcript[transcript.length - 1];
+                        if (!(prev && prev.text === text && Math.abs((prev.seconds || 0) - sec) <= 2)) {
+                            transcript.push({
+                                speaker: speakerName,
+                                timestamp: ts,
+                                seconds: sec,
+                                text
+                            });
+                        }
                     }
                 }
             }
@@ -3575,16 +3583,37 @@ ${tpl.instruction}${glossaryBlock}
             return (note?.speakerMap && note.speakerMap[rawSpeaker]) ? note.speakerMap[rawSpeaker] : rawSpeaker;
         }
 
-        function formatTranscriptForStage2(note) {
-            if (note?.compactTranscript) return note.compactTranscript;
-            const list = note?.summaryData?.transcript || [];
-            if (!list.length) return '';
+        function getTranscriptItemsForStage2(note) {
+            const rawList = (Array.isArray(note?.summaryData?.transcript) && note.summaryData.transcript.length > 0)
+                ? note.summaryData.transcript
+                : parseCompactTranscript(note?.compactTranscript || '').transcript;
+
+            const items = [];
+            for (const item of rawList) {
+                const text = String(item?.text || '').trim();
+                if (!text) continue;
+                const ts = item.timestamp || formatDuration(item.seconds || 0);
+                const sec = (typeof item.seconds === 'number' && item.seconds > 0)
+                    ? item.seconds
+                    : parseTimestampToSeconds(ts);
+                items.push({
+                    speaker: getSpeakerDisplayNameForNote(note, item.speaker || 'ผู้พูด'),
+                    timestamp: ts,
+                    seconds: sec,
+                    text
+                });
+            }
+            return items;
+        }
+
+        function formatTranscriptItemsCompact(items) {
+            if (!Array.isArray(items) || !items.length) return '';
             const nameToSid = {};
             const regLines = [];
             const bodyLines = [];
             let idx = 1;
-            for (const item of list) {
-                const spk = getSpeakerDisplayNameForNote(note, item.speaker);
+            for (const item of items) {
+                const spk = item.speaker || 'ผู้พูด';
                 if (!nameToSid[spk]) {
                     const sid = `S${idx++}`;
                     nameToSid[spk] = sid;
@@ -3594,6 +3623,66 @@ ${tpl.instruction}${glossaryBlock}
                 bodyLines.push(`${ts}|${nameToSid[spk]}|${item.text}`);
             }
             return [...regLines, ...bodyLines].join('\n');
+        }
+
+        function formatTranscriptForStage2(note) {
+            return formatTranscriptItemsCompact(getTranscriptItemsForStage2(note));
+        }
+
+        function segmentTranscriptItemsForStage2(items, effectiveDurSec = 0) {
+            if (!Array.isArray(items) || !items.length) return [];
+            const maxSec = items.reduce((m, it) => Math.max(m, Number(it.seconds) || 0), 0);
+            const dur = Math.max(Number(effectiveDurSec) || 0, maxSec);
+            let buckets = [];
+
+            if (maxSec >= 60 && dur > 0) {
+                const desiredBlockSec = dur <= 3600 ? 900 : (dur <= 7200 ? 1200 : 1800);
+                const numBlocks = Math.min(10, Math.max(2, Math.ceil(dur / desiredBlockSec)));
+                const blockSec = Math.ceil(dur / numBlocks);
+                buckets = Array.from({ length: numBlocks }, () => []);
+                for (const item of items) {
+                    const bIdx = Math.min(numBlocks - 1, Math.floor(Math.max(0, Number(item.seconds) || 0) / blockSec));
+                    buckets[bIdx].push(item);
+                }
+                buckets = buckets.filter(b => b.length > 0);
+                if (buckets.length > 1) {
+                    const last = buckets[buckets.length - 1];
+                    const lastChars = last.reduce((sum, it) => sum + (it.text ? it.text.length : 0), 0);
+                    if (last.length < 5 && lastChars < 400) {
+                        buckets[buckets.length - 2].push(...buckets.pop());
+                    }
+                }
+            } else {
+                const totalChars = items.reduce((sum, it) => sum + (it.text ? it.text.length : 0), 0);
+                const targetChars = Math.max(6000, Math.ceil(totalChars / 10));
+                let cur = [];
+                let curChars = 0;
+                for (const item of items) {
+                    const len = item.text ? item.text.length : 0;
+                    if (cur.length > 0 && curChars >= targetChars && buckets.length < 9) {
+                        buckets.push(cur);
+                        cur = [];
+                        curChars = 0;
+                    }
+                    cur.push(item);
+                    curChars += len;
+                }
+                if (cur.length > 0) buckets.push(cur);
+            }
+
+            return buckets.map(bucket => {
+                const first = bucket[0];
+                const last = bucket[bucket.length - 1];
+                const startSec = Number(first.seconds) || 0;
+                const endSec = Number(last.seconds) || 0;
+                return {
+                    items: bucket,
+                    startLabel: first.timestamp || formatDuration(startSec),
+                    endLabel: last.timestamp || formatDuration(endSec),
+                    startSec,
+                    endSec
+                };
+            });
         }
 
         function mergeUsageMetadata(acc, usage) {
@@ -3795,7 +3884,7 @@ ${tpl.instruction}${glossaryBlock}
                         timestamp: ts,
                         seconds: Number.isFinite(item.seconds) ? item.seconds : parseTimestampToSeconds(ts)
                     };
-                }),
+                }).sort((a, b) => a.seconds - b.seconds),
                 speakerBreakdown: (data.speakerBreakdown || []).map(sp => ({
                     speaker: sp.speaker || 'ผู้พูด',
                     points: Array.isArray(sp.points) ? sp.points.map(p => {
@@ -3806,7 +3895,7 @@ ${tpl.instruction}${glossaryBlock}
                             timestamp: ts,
                             seconds: Number.isFinite(p?.seconds) ? p.seconds : (ts ? parseTimestampToSeconds(ts) : 0)
                         };
-                    }).filter(p => p.text) : []
+                    }).filter(p => p.text).sort((a, b) => (a.timestamp ? a.seconds : Number.MAX_SAFE_INTEGER) - (b.timestamp ? b.seconds : Number.MAX_SAFE_INTEGER)) : []
                 })),
                 decisions: (data.decisions || []).map(d => {
                     const ts = d.timestamp || d.ts || '00:00';
@@ -3815,7 +3904,7 @@ ${tpl.instruction}${glossaryBlock}
                         timestamp: ts,
                         seconds: Number.isFinite(d.seconds) ? d.seconds : parseTimestampToSeconds(ts)
                     };
-                }),
+                }).sort((a, b) => a.seconds - b.seconds),
                 actionItems: (data.actionItems || []).map(a => {
                     const ts = a.timestamp || a.ts || '00:00';
                     return {
@@ -3825,9 +3914,22 @@ ${tpl.instruction}${glossaryBlock}
                         timestamp: ts,
                         seconds: Number.isFinite(a.seconds) ? a.seconds : parseTimestampToSeconds(ts)
                     };
-                }),
+                }).sort((a, b) => a.seconds - b.seconds),
                 transcript: Array.isArray(transcript) ? transcript : (data.transcript || [])
             };
+        }
+
+        function getTakeawayRangeGuide(durMin) {
+            if (durMin >= 90) {
+                return '8–12 หัวข้อใหญ่สูงสุด (จัดกลุ่มประเด็นเรื่องเดียวกันเข้าด้วยกัน ห้ามแตกเกิน 12 ข้อ แต่ต้องกระจายครบตั้งแต่ต้นคลิป กลางคลิป จนถึงช่วงท้ายสุด)';
+            }
+            if (durMin >= 45) {
+                return '6–9 ข้อ (กระจายให้ครบทุกช่วงเวลาตั้งแต่ต้น กลาง จนถึงช่วงท้ายคลิป)';
+            }
+            if (durMin >= 15) {
+                return '5–7 ข้อ (กระจายครบต้น กลาง ท้าย)';
+            }
+            return '3–5 ข้อ';
         }
 
         function buildStage2Prompt(templateKey, glossaryText, compactTranscript, durationSeconds = 0) {
@@ -3845,41 +3947,168 @@ ${tpl.instruction}${glossaryBlock}
             }
             const durMin = Math.max(1, Math.round(durSec / 60));
             const endLabel = durSec > 0 ? formatDuration(durSec) : 'นาทีสุดท้าย';
-            const takeawayRange = durMin >= 60 ? '7–10 หัวข้อใหญ่สูงสุด (จัดกลุ่มประเด็นเรื่องเดียวกันเข้าด้วยกัน ห้ามแตกเกิน 10 ข้อ)'
-                : durMin >= 15 ? '5–7 ข้อ'
-                : '3–4 ข้อ';
+            const takeawayRange = getTakeawayRangeGuide(durMin);
 
             return `คุณคือบรรณาธิการสรุปการประชุมระดับมืออาชีพ (Galaxy Recorder)
 ${tpl.instruction}${glossaryBlock}
 ความยาวการประชุม: ~${durMin} นาที (00:00 ถึง ${endLabel})
 
-กฎเหล็ก (Full-Timeline Coverage + Zero Redundancy + Token-Smart):
-1. Full-Timeline Coverage (ห้ามตกหล่นช่วงท้าย): ต้องไล่เก็บประเด็นสำคัญตั้งแต่ 00:00 จนถึง ${endLabel} ให้ครบทุกช่วงเวลา ห้ามสรุปกระจุกเฉพาะช่วงต้นชั่วโมงเด็ดขาด
-2. Zero Redundancy (แยกหน้าที่แต่ละส่วน ห้ามเล่าซ้ำข้าม Section):
-   - อธิบายกลไก เงื่อนไข Logic และขั้นตอนจริง **เฉพาะใน 02 keyTakeaways** เท่านั้น ไม่ต้องเอาไปเล่าซ้ำใน 01 หรือ 03
-   - ห้ามเขียนลอยๆ ประเภท "อธิบายเงื่อนไขของ X" โดยไม่อธิบายเนื้อใน และตัดเรื่องคุยเล่น/แซวออก
-3. Concrete Identifiers & ASR Polish: ระบุชื่อ Field, Table, โมดูล, Pattern, Sequence, ตัวเลข, ข้อยกเว้น ตามที่พูดจริง (คงศัพท์เทคนิคภาษาอังกฤษ) และเกลาคำที่ ASR ฟังเพี้ยนเล็กน้อยให้ตรงบริบทไอที/ธุรกิจโดยห้ามเดาตัวเลขเอง
-4. 01 tldr: สั้นกระชับ 2–3 ประโยค เฉพาะภาพรวม (คุยเรื่องอะไร + ผลลัพธ์สุดท้าย) ครอบคลุมถึงช่วงท้าย ไม่ต้องลงรายละเอียดเทคนิค
-5. 02 keyTakeaways (ส่วนหลักที่อธิบายให้เข้าใจ): จำนวน ${takeawayRange} ไล่เรียงตามเวลาจากต้นจนจบ พร้อม ts ("MM:SS") โดยในแต่ละข้อให้ตั้ง title ที่เฉพาะเจาะจง และเขียน insight เป็น **ข้อย่อยสั้นๆ คั่นด้วยขึ้นบรรทัดใหม่ (\\n)** 2–3 บรรทัด (เช่น "• เดิม/ปัญหา: ...\\n• เงื่อนไข/กลไกใหม่: ...\\n• สิ่งที่ต้องปรับ: ...") เพื่อให้อ่านกวาดตาเข้าใจทันทีโดยไม่เป็นก้อนตัวหนังสือ
-6. 03 speakerBreakdown: สรุปเฉพาะ **บทบาท ข้อเสนอ จุดยืน หรือคำถามที่ยังค้าง** ของผู้พูดแต่ละคน (ใช้ชื่อจริงจาก @S1=...) แบบสั้น **1 บรรทัดต่อ 1 จุด** { text, ts } (ห้ามคัดลอกหรือทวนซ้ำเนื้อหาที่อธิบายไว้แล้วใน 02 และตัดเรื่องแซว/ทักทายออก)
-7. 04 decisions: เฉพาะมติที่เคาะแล้วจริงแบบสั้น 1 บรรทัดต่อข้อ พร้อม ts (ไม่มีส่ง [])
-8. 05 actionItems: ระบุ task แบบเจาะจง (1 บรรทัด), owner, deadline, ts ให้ชัดเจน
+กฎเหล็ก (Full-Timeline Coverage + Balanced Details + Token-Smart):
+1. Full-Timeline Coverage (ห้ามตกหล่นช่วงกลางและท้าย): ต้องไล่เก็บประเด็นสำคัญ มติ และงานติดตามตั้งแต่ 00:00 จนถึง ${endLabel} ให้ครบทุกช่วงเวลา ห้ามสรุปกระจุกเฉพาะช่วงต้นชั่วโมงเด็ดขาด
+2. Concrete Identifiers & ASR Polish: ระบุชื่อ Field, Table, โมดูล, ฟอร์ม, Pattern, Sequence, ตัวเลข, ข้อยกเว้น ตามที่พูดจริง (คงศัพท์เทคนิคภาษาอังกฤษ) และเกลาคำที่ ASR ฟังเพี้ยนเล็กน้อยให้ตรงบริบทไอที/ธุรกิจโดยห้ามเดาตัวเลขเอง
+3. ห้ามเขียนลอยๆ ประเภท "อธิบายเงื่อนไขของ X" หรือ "รับฟัง/ร่วมตรวจสอบ" โดยไม่มีสาระ และห้ามก๊อปประโยคเดิมซ้ำไปมาระหว่าง 01–05 (แต่ละส่วนให้เล่าในมุมของตัวเองให้เข้าใจได้จริง)
+4. 01 tldr: ความยาว 3–4 ประโยค สรุปภาพรวมให้ครบทุกช่วงสำคัญ (ต้น → กลาง → ท้าย) ระบุปัญหาหลัก + แนวทาง/ผลลัพธ์สุดท้าย
+5. 02 keyTakeaways (ส่วนหลักที่อธิบายกลไก/Logic): จำนวน ${takeawayRange} ไล่เรียงตามเวลาจากต้นจนจบ พร้อม ts ("MM:SS") โดยตั้ง title ให้เฉพาะเจาะจง และเขียน insight เป็น **ข้อย่อยสั้นๆ คั่นด้วยขึ้นบรรทัดใหม่ (\\n)** 2–3 บรรทัด (เช่น "• ปัญหา/บริบท: ...\\n• เงื่อนไข/กลไก: ...\\n• สิ่งที่ต้องปรับ: ...") เพื่อให้อ่านกวาดตาเข้าใจทันที
+6. 03 speakerBreakdown: ครอบคลุมตลอดคลิปสำหรับผู้พูดที่มีบทบาทจริง (ผู้พูดหลัก 2–6 จุด, สูงสุด 7 จุดสำหรับคลิปยาว) แต่ละจุด { text, ts } ยาว **1–2 ประโยคกระชับ** ระบุข้อเสนอ เงื่อนไข เหตุผล หรือข้อทักท้วงจริง (ห้ามใส่ filler อย่าง "เข้าร่วมเพื่อรับฟัง" หรือเรื่องแซว และไม่ก๊อปข้อความจาก 02 มาซ้ำทั้งดุ้น)
+7. 04 decisions: เก็บทุกมติที่ตกลงกันตลอดคลิป จุดละ **1–2 ประโยค** ระบุว่าจะเปลี่ยน/ตั้งค่า/ทำอะไร + เงื่อนไขสำคัญ พร้อม ts (ไม่มีส่ง [])
+8. 05 actionItems: เก็บทุกงาน/จุดติดตามตลอดคลิปจนจบ ระบุ task แบบเจาะจงพร้อมขอบเขต/ลำดับก่อน-หลังสั้นๆ, owner, deadline (ถ้าไม่ได้พูดให้ใส่ "ไม่ระบุ" ห้ามเดา), พร้อม ts
 
 === COMPACT TRANSCRIPT ===
 ${compactTranscript}`;
         }
 
-        async function runStage2Summarization(note, apiKey, stage2Model) {
-            const compactText = formatTranscriptForStage2(note);
+        function buildStage2SegmentDigestPrompt(templateKey, glossaryText, segmentCompactText, partNum, totalParts, startLabel, endLabel) {
+            const tpl = TEMPLATES[templateKey] || TEMPLATES.meeting;
+            const glossaryBlock = glossaryText
+                ? `\nContext & Glossary (สะกดชื่อ/ศัพท์ตามนี้): ${glossaryText}`
+                : '';
+
+            return `สกัดสาระสำคัญแบบ Compact Plain Text เฉพาะช่วงที่ ${partNum}/${totalParts} [${startLabel} – ${endLabel}] (ห้ามใส่ markdown \`\`\` และห้ามเกริ่นนำ)
+บริบท: ${tpl.instruction}${glossaryBlock}
+
+กฎ:
+- คงศัพท์เทคนิค ชื่อ Field, Table, ฟอร์ม, โมดูล, Pattern, Sequence, ตัวเลข, ข้อยกเว้น ตามจริง และเกลาคำ ASR ที่เพี้ยนเล็กน้อยโดยห้ามเดาตัวเลขเอง
+- เก็บเฉพาะสาระสำคัญและประเด็นที่ยังคุยค้างในช่วงเวลานี้ ตัดคำทักทาย เรื่องแซว และห้ามใส่คนพูดที่แค่รับฟัง
+- ใช้ timestamp จริงจาก Transcript เสมอ [MM:SS] หรือ [HH:MM:SS]
+
+รูปแบบเอาต์พุตที่บังคับ:
+[TOPICS]
+- [MM:SS] ชื่อเรื่องสั้น | สรุปสั้น 2–3 วลีคั่นด้วย ; (เช่น บริบท/ปัญหา; เงื่อนไข/กลไกจริง; สิ่งที่ต้องปรับ)
+[SPEAKERS]
+- [MM:SS] ชื่อผู้พูด: ข้อเสนอ/คำอธิบาย/ข้อทักท้วงหรือคำถามสำคัญ (1 ประโยคกระชับ)
+[DECISIONS]
+- [MM:SS] มติที่ตกลง + เงื่อนไขสำคัญ (1–2 ประโยค; ถ้าช่วงนี้ไม่มีมติให้เขียน -)
+[ACTIONS]
+- [MM:SS] งานที่ต้องทำและขอบเขต/เงื่อนไขลำดับก่อน-หลัง | owner | deadline (ถ้าไม่ระบุให้เขียน "ไม่ระบุ"; ถ้าไม่มีให้เขียน -)
+
+=== TRANSCRIPT PART ${partNum}/${totalParts} (${startLabel} – ${endLabel}) ===
+${segmentCompactText}`;
+        }
+
+        function buildStage2ReducePrompt(templateKey, glossaryText, combinedDigests, durationSeconds, segmentsMeta) {
+            const tpl = TEMPLATES[templateKey] || TEMPLATES.meeting;
+            const glossaryBlock = glossaryText
+                ? `\nContext & Glossary (สะกดชื่อ/ศัพท์ตามนี้): ${glossaryText}`
+                : '';
+            const durSec = Number(durationSeconds) || 0;
+            const durMin = Math.max(1, Math.round(durSec / 60));
+            const endLabel = durSec > 0 ? formatDuration(durSec) : 'นาทีสุดท้าย';
+            const takeawayRange = getTakeawayRangeGuide(durMin);
+            const partsList = (segmentsMeta || [])
+                .map((s, idx) => `Part ${idx + 1} (${s.startLabel}–${s.endLabel})`)
+                .join(', ');
+
+            return `คุณคือบรรณาธิการสรุปการประชุมระดับมืออาชีพ (Galaxy Recorder)
+${tpl.instruction}${glossaryBlock}
+ความยาวการประชุม: ~${durMin} นาที (00:00 ถึง ${endLabel})
+ช่วงเวลาทั้งหมดที่ต้องสังเคราะห์ให้ครบ: ${partsList}
+
+กฎเหล็ก (Synthesize ALL Parts End-to-End + Balanced Details):
+1. Full-Timeline Coverage (บังคับครบทุก Part ตั้งแต่ Part 1 จนถึง Part สุดท้าย): ห้ามกระจุกสรุปแค่ Part 1 เด็ดขาด ต้องดึงประเด็นสำคัญ บทบาทผู้พูด มติ และ Action Items จาก **ทุกช่วงเวลา** ตั้งแต่นาที 00:00 จนถึง ${endLabel} ให้สมดุลและครบถ้วน หากเรื่องเดียวกันถูกคุยต่อเนื่องหลาย Part ให้รวบเป็นหัวข้อเดียวโดยอิงข้อย่อยและผลสรุปล่าสุด
+2. Concrete Identifiers: คงชื่อ Field, Table, โมดูล, ฟอร์ม, Pattern, Sequence, ตัวเลข, ข้อยกเว้น ตามจริง และไม่ก๊อปคำซ้ำกันทื่อๆ ข้าม Section 01–05
+3. 01 tldr: ความยาว 3–4 ประโยค สรุปภาพรวมให้ครบทุกช่วงสำคัญ (ต้น → กลาง → ท้าย) ระบุปัญหาหลัก + แนวทาง/ผลลัพธ์สุดท้ายจนจบคลิป
+4. 02 keyTakeaways (ส่วนหลักที่อธิบายกลไก/Logic): จำนวน ${takeawayRange} ไล่เรียงตามเวลาจากต้นจนจบ พร้อม ts ("MM:SS") โดยตั้ง title ให้เฉพาะเจาะจง และเขียน insight เป็น **ข้อย่อยสั้นๆ คั่นด้วยขึ้นบรรทัดใหม่ (\\n)** 2–3 บรรทัด (เช่น "• ปัญหา/บริบท: ...\\n• เงื่อนไข/กลไก: ...\\n• สิ่งที่ต้องปรับ: ...")
+5. 03 speakerBreakdown: ครอบคลุมตลอดคลิปทุก Part สำหรับผู้พูดที่มีบทบาทจริง (ผู้พูดหลัก 2–6 จุด, สูงสุด 7 จุดสำหรับคลิปยาว) แต่ละจุด { text, ts } ยาว **1–2 ประโยคกระชับ** ระบุข้อเสนอ เงื่อนไข เหตุผล หรือข้อทักท้วงจริง (ตัด filler "รับฟังอย่างเดียว" และเรื่องแซวออก)
+6. 04 decisions: เก็บทุกมติที่ตกลงกันตลอดทุก Part จุดละ **1–2 ประโยค** ระบุว่าจะเปลี่ยน/ตั้งค่า/ทำอะไร + เงื่อนไขสำคัญ พร้อม ts (ไม่มีส่ง [])
+7. 05 actionItems: เก็บทุกงาน/จุดติดตามตลอดทุก Part จนจบคลิป ระบุ task แบบเจาะจงพร้อมขอบเขต/ลำดับก่อน-หลังสั้นๆ, owner, deadline (ถ้าไม่ได้พูดให้ใส่ "ไม่ระบุ" ห้ามเดา), พร้อม ts
+
+=== SEGMENT DIGESTS (PART 1 TO ${segmentsMeta ? segmentsMeta.length : '?'}) ===
+${combinedDigests}`;
+        }
+
+        async function runStage2Summarization(note, apiKey, stage2Model, onProgress = null) {
+            const items = getTranscriptItemsForStage2(note);
+            const compactText = formatTranscriptItemsCompact(items);
             if (!compactText.trim()) {
                 throw new Error('ไม่พบข้อความ Transcript สำหรับสรุปใน Stage 2');
             }
 
+            const maxItemSec = items.reduce((m, it) => Math.max(m, Number(it.seconds) || 0), 0);
+            const effectiveDurSec = Math.max(Number(note.durationSeconds) || 0, maxItemSec);
+            const templateKey = note.template || selectedTemplate;
+            const glossaryText = note.glossary || '';
+            const useMapReduce = (effectiveDurSec >= 1200 || compactText.length >= 9000) && items.length >= 15;
+            const segments = useMapReduce ? segmentTranscriptItemsForStage2(items, effectiveDurSec) : [];
+
+            let combinedUsage = null;
+
+            if (useMapReduce && segments.length >= 2) {
+                const mLower = (stage2Model || '').toLowerCase();
+                const mapThinkLevel = (mLower.includes('pro') || mLower.includes('carbon') || mLower.includes('neon')) ? 'low' : 'off';
+                const digestBlocks = [];
+
+                for (let i = 0; i < segments.length; i++) {
+                    const seg = segments[i];
+                    onProgress?.(`Stage 2A: เก็บรายละเอียดช่วงที่ ${i + 1}/${segments.length} (${seg.startLabel}–${seg.endLabel})...`);
+                    const segCompact = formatTranscriptItemsCompact(seg.items);
+                    const segPrompt = buildStage2SegmentDigestPrompt(
+                        templateKey,
+                        glossaryText,
+                        segCompact,
+                        i + 1,
+                        segments.length,
+                        seg.startLabel,
+                        seg.endLabel
+                    );
+                    const segPayload = {
+                        contents: [{ role: 'user', parts: [{ text: segPrompt }] }],
+                        generationConfig: {
+                            responseMimeType: 'text/plain',
+                            thinkingConfig: buildThinkingConfig(stage2Model, mapThinkLevel)
+                        }
+                    };
+                    const { json, usage } = await callGeminiWithThinkingFallback(stage2Model, apiKey, segPayload, 180000);
+                    combinedUsage = mergeUsageMetadata(combinedUsage, usage);
+                    const digestText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    if (digestText.trim()) {
+                        digestBlocks.push(`=== PART ${i + 1}/${segments.length} (${seg.startLabel} – ${seg.endLabel}) ===\n${digestText.trim()}`);
+                    }
+                }
+
+                if (digestBlocks.length > 0) {
+                    onProgress?.(`Stage 2B: สังเคราะห์สรุปครบ ${segments.length} ช่วง (00:00–${formatDuration(effectiveDurSec)})...`);
+                    const reducePrompt = buildStage2ReducePrompt(
+                        templateKey,
+                        glossaryText,
+                        digestBlocks.join('\n\n'),
+                        effectiveDurSec,
+                        segments
+                    );
+                    const reducePayload = {
+                        contents: [{ role: 'user', parts: [{ text: reducePrompt }] }],
+                        generationConfig: {
+                            responseMimeType: 'application/json',
+                            responseSchema: buildStage2SummarySchema(),
+                            thinkingConfig: buildThinkingConfig(stage2Model)
+                        }
+                    };
+                    const { json: reduceJson, usage: reduceUsage } = await callGeminiWithThinkingFallback(stage2Model, apiKey, reducePayload, 180000);
+                    combinedUsage = mergeUsageMetadata(combinedUsage, reduceUsage);
+                    const rawText = reduceJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) throw new Error('Stage 2B ไม่ได้รับผลลัพธ์จาก AI');
+
+                    const parsedRaw = JSON.parse(rawText);
+                    const summaryData = normalizeSummaryData(parsedRaw, note.summaryData?.transcript || []);
+                    return { summaryData, usage: combinedUsage };
+                }
+            }
+
+            onProgress?.(`Stage 2: วิเคราะห์และสรุป 5 ส่วน (${shortModelName(stage2Model)})...`);
             const prompt = buildStage2Prompt(
-                note.template || selectedTemplate,
-                note.glossary || '',
+                templateKey,
+                glossaryText,
                 compactText,
-                note.durationSeconds || 0
+                effectiveDurSec
             );
             const payload = {
                 contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -3891,12 +4120,13 @@ ${compactTranscript}`;
             };
 
             const { json, usage } = await callGeminiWithThinkingFallback(stage2Model, apiKey, payload, 180000);
+            combinedUsage = mergeUsageMetadata(combinedUsage, usage);
             const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
             if (!rawText) throw new Error('Stage 2 ไม่ได้รับผลลัพธ์จาก AI');
 
             const parsedRaw = JSON.parse(rawText);
             const summaryData = normalizeSummaryData(parsedRaw, note.summaryData?.transcript || []);
-            return { summaryData, usage };
+            return { summaryData, usage: combinedUsage };
         }
 
         async function saveAudioForNote(noteId, blob) {
@@ -4055,7 +4285,7 @@ ${compactTranscript}`;
                 // --- STAGE 2: Text-Only -> 5-Section Summary ---
                 try {
                     setProcessingStep(3, 0, `Stage 2: วิเคราะห์และสรุป 5 ส่วน (${shortModelName(modelId)})...`);
-                    const s2 = await runStage2Summarization(workingNote, apiKey, modelId);
+                    const s2 = await runStage2Summarization(workingNote, apiKey, modelId, (msg) => setProcessingStep(3, 0, msg));
 
                     const mergedSpeakerMap = { ...s1SpeakerMap };
                     (s2.summaryData.speakerBreakdown || []).forEach(sp => {
@@ -4164,7 +4394,7 @@ ${compactTranscript}`;
             if (btn) { btn.disabled = true; btn.textContent = 'กำลังสรุป Stage 2...'; }
 
             try {
-                const s2 = await runStage2Summarization(currentNote, apiKey, stage2Model);
+                const s2 = await runStage2Summarization(currentNote, apiKey, stage2Model, (msg) => { if (btn) btn.textContent = msg; });
                 const mergedSpeakerMap = { ...(currentNote.speakerMap || {}) };
                 (s2.summaryData.speakerBreakdown || []).forEach(sp => {
                     if (!mergedSpeakerMap[sp.speaker]) mergedSpeakerMap[sp.speaker] = sp.speaker;
@@ -4842,7 +5072,7 @@ ${compactTranscript}`;
                 document.getElementById('viewProcessing').classList.remove('hidden');
 
                 try {
-                    const { summaryData, usage } = await runStage2Summarization({ ...currentNote, template: newTemplateKey, glossary: glossaryText }, apiKey, modelId);
+                    const { summaryData, usage } = await runStage2Summarization({ ...currentNote, template: newTemplateKey, glossary: glossaryText }, apiKey, modelId, (msg) => setProcessingStep(2, 0, msg));
 
                     setProcessingStep(3, 100, 'กำลังบันทึกผลสรุปใหม่...');
                     const mergedSpeakerMap = { ...(currentNote.speakerMap || {}) };
@@ -4931,7 +5161,7 @@ ${compactTranscript}`;
                     await dbPutNote(currentNote).catch(() => {});
 
                     setProcessingStep(3, 0, `Stage 2: วิเคราะห์และสรุปใหม่ (${shortModelName(modelId)})...`);
-                    const s2 = await runStage2Summarization({ ...currentNote, template: newTemplateKey, glossary: glossaryText }, apiKey, modelId);
+                    const s2 = await runStage2Summarization({ ...currentNote, template: newTemplateKey, glossary: glossaryText }, apiKey, modelId, (msg) => setProcessingStep(3, 0, msg));
 
                     const mergedSpeakerMap = { ...s1SpeakerMap };
                     (s2.summaryData.speakerBreakdown || []).forEach(sp => {
