@@ -752,9 +752,10 @@
                     <label class="font-mono text-[11px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">STAGE 1 // ASR &amp; DIARIZATION</label>
                     <span class="text-[10px] text-paper-muted dark:text-graphite-muted font-mono">ถอดเสียง + แยกผู้พูด</span>
                 </div>
-                <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" onclick="selectStage1Provider('gemini')" data-s1prov-btn="gemini" class="s1prov-btn py-2 rounded-lg text-xs font-semibold border border-paper-border dark:border-graphite-border">Gemini (ถูกสุด)</button>
-                    <button type="button" onclick="selectStage1Provider('assemblyai')" data-s1prov-btn="assemblyai" class="s1prov-btn py-2 rounded-lg text-xs font-semibold border border-paper-border dark:border-graphite-border">AssemblyAI (แยกเสียงแม่น)</button>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" onclick="selectStage1Provider('gemini')" data-s1prov-btn="gemini" class="s1prov-btn py-2 rounded-lg text-[11px] font-semibold border border-paper-border dark:border-graphite-border">Gemini (ถูกสุด)</button>
+                    <button type="button" onclick="selectStage1Provider('assemblyai')" data-s1prov-btn="assemblyai" class="s1prov-btn py-2 rounded-lg text-[11px] font-semibold border border-paper-border dark:border-graphite-border">AssemblyAI</button>
+                    <button type="button" onclick="selectStage1Provider('local_llm')" data-s1prov-btn="local_llm" class="s1prov-btn py-2 rounded-lg text-[11px] font-semibold border border-paper-border dark:border-graphite-border">Local LLM</button>
                 </div>
 
                 <!-- Gemini Stage 1 Options -->
@@ -777,6 +778,52 @@
                     <input type="password" id="assemblyAiKeyInput" placeholder="วาง AssemblyAI API Key..." class="w-full px-3 py-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-xs focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
                     <p class="text-[11px] text-paper-muted dark:text-graphite-muted leading-relaxed">
                         ใช้ <code class="font-mono">universal-2</code> (<code class="font-mono">th</code>) + Speaker Diarization (~฿5.87/ชม. คิดตามวินาที · สมัครฟรีที่ <code class="font-mono">assemblyai.com</code> รับเครดิต $50) หากใส่รายชื่อผู้เข้าประชุม ระบบจะช่วยจับคู่ชื่อจริงให้อัตโนมัติ
+                    </p>
+                </div>
+
+                <!-- Local LLM Stage 1 Options -->
+                <div id="stage1LocalLlmBox" class="hidden space-y-2.5">
+                    <div class="space-y-1">
+                        <label for="localLlmUrlInput" class="font-mono text-[10px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">LOCAL BACKEND URL (POST /transcribe)</label>
+                        <input type="url" id="localLlmUrlInput" placeholder="http://localhost:8000" class="w-full px-3 py-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-xs focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="space-y-1">
+                            <label for="localLlmLangSelect" class="font-mono text-[10px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">LANGUAGE</label>
+                            <select id="localLlmLangSelect" class="w-full px-2 py-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-xs focus:outline-none">
+                                <option value="th">th (ไทย)</option>
+                                <option value="en">en (Eng)</option>
+                                <option value="auto">auto</option>
+                            </select>
+                        </div>
+                        <div class="col-span-2 space-y-1">
+                            <label for="localLlmModelSelect" class="font-mono text-[10px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">WHISPER MODEL</label>
+                            <select id="localLlmModelSelect" class="w-full px-2 py-2 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-[11px] focus:outline-none">
+                                <option value="mlx-community/whisper-large-v3-turbo">mlx-community/whisper-large-v3-turbo</option>
+                                <option value="mlx-community/whisper-large-v3-mlx">mlx-community/whisper-large-v3-mlx</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="space-y-1">
+                            <label for="localLlmMinSpeakersInput" class="font-mono text-[10px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">MIN SPEAKERS (เสริม)</label>
+                            <input type="number" id="localLlmMinSpeakersInput" min="1" max="20" placeholder="อัตโนมัติ" class="w-full px-3 py-1.5 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-xs focus:outline-none">
+                        </div>
+                        <div class="space-y-1">
+                            <label for="localLlmMaxSpeakersInput" class="font-mono text-[10px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">MAX SPEAKERS (เสริม)</label>
+                            <input type="number" id="localLlmMaxSpeakersInput" min="1" max="20" placeholder="อัตโนมัติ" class="w-full px-3 py-1.5 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border font-mono text-xs focus:outline-none">
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        <label for="localLlmInitialPromptInput" class="font-mono text-[10px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">INITIAL PROMPT (ศัพท์เฉพาะ/ชื่อคน - เสริม)</label>
+                        <input type="text" id="localLlmInitialPromptInput" placeholder="เช่น IPD, OPD, Claim Base, มุก, โอ๊ต (เว้นว่างได้)" class="w-full px-3 py-1.5 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-xs focus:outline-none">
+                    </div>
+                    <label class="flex items-center justify-between gap-2 pt-0.5 cursor-pointer select-none">
+                        <span class="text-[11px] font-medium">ใช้ Voiceprints แยก/จำชื่อผู้พูด (<code class="font-mono">use_voiceprints</code>)</span>
+                        <input type="checkbox" id="localLlmUseVoiceprintsToggle" checked class="w-4 h-4 rounded accent-[#2F6F4E]">
+                    </label>
+                    <p class="text-[10px] text-paper-muted dark:text-graphite-muted leading-relaxed">
+                        ส่งไฟล์ครั้งเดียวแบบ <code class="font-mono">multipart/form-data</code> ไม่จำกัด Timeout (รองรับไฟล์ 1–3 ชม. · Stage 1 ฟรี ฿0.00)
                     </p>
                 </div>
             </div>
@@ -1024,9 +1071,18 @@
         const LS_STAGE1_THINK_OFF = 'mono_brief_stage1_think_off';
         const LS_STAGE1_PROVIDER = 'mono_brief_stage1_provider';
         const LS_ASSEMBLYAI_KEY = 'mono_brief_assemblyai_key';
+        const LS_LOCAL_LLM_URL = 'mono_brief_local_llm_url';
+        const LS_LOCAL_LLM_LANG = 'mono_brief_local_llm_lang';
+        const LS_LOCAL_LLM_MODEL = 'mono_brief_local_llm_model';
+        const LS_LOCAL_LLM_MIN_SPK = 'mono_brief_local_llm_min_spk';
+        const LS_LOCAL_LLM_MAX_SPK = 'mono_brief_local_llm_max_spk';
+        const LS_LOCAL_LLM_PROMPT = 'mono_brief_local_llm_prompt';
+        const LS_LOCAL_LLM_VOICEPRINTS = 'mono_brief_local_llm_voiceprints';
         const LS_FALLBACK_NOTES = 'mono_brief_notes_fallback_v2';
         const DEFAULT_PIPELINE_MODE = 'two_stage';
         const DEFAULT_STAGE1_PROVIDER = 'gemini';
+        const DEFAULT_LOCAL_LLM_URL = 'http://localhost:8000';
+        const DEFAULT_LOCAL_LLM_MODEL = 'mlx-community/whisper-large-v3-turbo';
         const DEFAULT_STAGE1_MODEL = 'gemini-3.5-flash-lite';
         const DEFAULT_MODEL_ID = 'gemini-4-hydrogen';
         const DEFAULT_THINKING_LEVEL = 'low';
@@ -1201,11 +1257,25 @@
 
         function getStage1Provider() {
             const p = localStorage.getItem(LS_STAGE1_PROVIDER);
-            return (p === 'assemblyai' || p === 'gemini') ? p : DEFAULT_STAGE1_PROVIDER;
+            return (p === 'assemblyai' || p === 'local_llm' || p === 'gemini') ? p : DEFAULT_STAGE1_PROVIDER;
         }
 
         function getAssemblyAiApiKey() {
             return (localStorage.getItem(LS_ASSEMBLYAI_KEY) || '').trim();
+        }
+
+        function getLocalLlmConfig() {
+            const rawUrl = (localStorage.getItem(LS_LOCAL_LLM_URL) || DEFAULT_LOCAL_LLM_URL).trim() || DEFAULT_LOCAL_LLM_URL;
+            const cleanBase = rawUrl.replace(/\/+$/, '');
+            const endpoint = cleanBase.endsWith('/transcribe') ? cleanBase : `${cleanBase}/transcribe`;
+            const language = (localStorage.getItem(LS_LOCAL_LLM_LANG) || 'th').trim() || 'th';
+            const model = (localStorage.getItem(LS_LOCAL_LLM_MODEL) || DEFAULT_LOCAL_LLM_MODEL).trim() || DEFAULT_LOCAL_LLM_MODEL;
+            const minSpeakers = (localStorage.getItem(LS_LOCAL_LLM_MIN_SPK) || '').trim();
+            const maxSpeakers = (localStorage.getItem(LS_LOCAL_LLM_MAX_SPK) || '').trim();
+            const initialPrompt = (localStorage.getItem(LS_LOCAL_LLM_PROMPT) || '').trim();
+            const vp = localStorage.getItem(LS_LOCAL_LLM_VOICEPRINTS);
+            const useVoiceprints = vp === null ? true : vp === '1';
+            return { rawUrl: cleanBase, endpoint, language, model, minSpeakers, maxSpeakers, initialPrompt, useVoiceprints };
         }
 
         function getStage1ModelId() {
@@ -1235,7 +1305,7 @@
         let pendingStage1Provider = DEFAULT_STAGE1_PROVIDER;
 
         function selectStage1Provider(provider) {
-            pendingStage1Provider = provider === 'assemblyai' ? 'assemblyai' : 'gemini';
+            pendingStage1Provider = (provider === 'assemblyai' || provider === 'local_llm') ? provider : 'gemini';
             updateStage1ProviderButtonsUI();
         }
 
@@ -1243,14 +1313,18 @@
             document.querySelectorAll('.s1prov-btn').forEach(btn => {
                 const active = btn.dataset.s1provBtn === pendingStage1Provider;
                 btn.className = active
-                    ? 's1prov-btn py-2 rounded-lg text-xs font-semibold bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg border border-paper-ink dark:border-graphite-ink'
-                    : 's1prov-btn py-2 rounded-lg text-xs font-semibold border border-paper-border dark:border-graphite-border text-paper-muted dark:text-graphite-muted';
+                    ? 's1prov-btn py-2 rounded-lg text-[11px] font-semibold bg-paper-ink dark:bg-graphite-ink text-paper-bg dark:text-graphite-bg border border-paper-ink dark:border-graphite-ink'
+                    : 's1prov-btn py-2 rounded-lg text-[11px] font-semibold border border-paper-border dark:border-graphite-border text-paper-muted dark:text-graphite-muted';
             });
             const isAai = pendingStage1Provider === 'assemblyai';
+            const isLocal = pendingStage1Provider === 'local_llm';
+            const isGemini = !isAai && !isLocal;
             const gBox = document.getElementById('stage1GeminiBox');
             const aBox = document.getElementById('stage1AssemblyAiBox');
-            if (gBox) gBox.classList.toggle('hidden', isAai);
+            const lBox = document.getElementById('stage1LocalLlmBox');
+            if (gBox) gBox.classList.toggle('hidden', !isGemini);
             if (aBox) aBox.classList.toggle('hidden', !isAai);
+            if (lBox) lBox.classList.toggle('hidden', !isLocal);
         }
 
         function selectPipelineMode(mode) {
@@ -1368,6 +1442,11 @@
 
         function computeStageCostUsd(modelId, usageMeta, isAudioStage = false) {
             if (!usageMeta) return 0;
+            if (usageMeta.provider === 'local_llm' || String(modelId || '').startsWith('local-llm')) {
+                const extraPromptTok = usageMeta.promptTokenCount || 0;
+                const extraCandTok = (usageMeta.candidatesTokenCount || 0) + (usageMeta.thoughtsTokenCount || 0);
+                return (extraPromptTok / 1e6) * 0.30 + (extraCandTok / 1e6) * 2.50;
+            }
             if (usageMeta.provider === 'assemblyai' || String(modelId || '').startsWith('assemblyai')) {
                 const audioUsd = ((Number(usageMeta.audioDurationSeconds) || 0) / 3600) * 0.17; // $0.15/hr Universal-2 + $0.02/hr Diarization
                 const extraPromptTok = usageMeta.promptTokenCount || 0;
@@ -1413,9 +1492,10 @@
             const el = document.getElementById('activeModelTag');
             if (!el) return;
             if (getPipelineMode() === 'two_stage') {
-                const s1Label = getStage1Provider() === 'assemblyai'
+                const prov = getStage1Provider();
+                const s1Label = prov === 'assemblyai'
                     ? 'assemblyai'
-                    : shortModelName(getStage1ModelId());
+                    : (prov === 'local_llm' ? 'local-llm' : shortModelName(getStage1ModelId()));
                 el.textContent = `2-STAGE: ${s1Label} → ${shortModelName(getActiveModelId())} · ${getActiveThinkingLevel()}`;
             } else {
                 el.textContent = `1-STAGE: ${shortModelName(getActiveModelId())} · ${getActiveThinkingLevel()}`;
@@ -4484,6 +4564,159 @@ ${sampleLines.join('\n')}
             };
         }
 
+        async function runLocalLlmStage1(blob, fileName, durationSeconds, glossaryText, localCfg, geminiApiKey, stage2Model, onStepUpdate) {
+            if (!localCfg || !localCfg.endpoint) {
+                throw new Error('ยังไม่ได้ตั้งค่า Local Backend URL ใน Settings');
+            }
+            const report = (step, pct, msg) => {
+                if (typeof onStepUpdate === 'function') onStepUpdate(step, pct, msg);
+            };
+
+            const formData = new FormData();
+            formData.append('file', blob, fileName || 'audio.webm');
+            formData.append('language', localCfg.language || 'th');
+            formData.append('model', localCfg.model || DEFAULT_LOCAL_LLM_MODEL);
+            if (localCfg.minSpeakers) {
+                formData.append('min_speakers', String(localCfg.minSpeakers));
+            }
+            if (localCfg.maxSpeakers) {
+                formData.append('max_speakers', String(localCfg.maxSpeakers));
+            }
+            if (localCfg.initialPrompt) {
+                formData.append('initial_prompt', localCfg.initialPrompt);
+            }
+            formData.append('use_voiceprints', localCfg.useVoiceprints ? 'true' : 'false');
+
+            report(1, 50, `Local LLM: กำลังส่งไฟล์ (${(blob.size / (1024 * 1024)).toFixed(1)} MB) ไปยัง ${localCfg.endpoint}...`);
+            report(2, 10, `Local LLM (${localCfg.model.split('/').pop()}): กำลังถอดเสียง & แยกผู้พูด...`);
+
+            const startedAt = Date.now();
+            const timerId = setInterval(() => {
+                const elapsedSec = Math.floor((Date.now() - startedAt) / 1000);
+                report(2, 45, `Local LLM: กำลังประมวลผลในเครื่อง (${formatDuration(elapsedSec)})...`);
+            }, 1000);
+
+            let res;
+            try {
+                // Intentionally no Content-Type header (browser sets multipart boundary) and no short timeout
+                res = await fetch(localCfg.endpoint, {
+                    method: 'POST',
+                    body: formData
+                });
+            } catch (netErr) {
+                clearInterval(timerId);
+                throw new Error(`เชื่อมต่อ Local Backend (${localCfg.endpoint}) ไม่สำเร็จ: ${netErr.message} (เช็กว่าเซิร์ฟเวอร์ .py รันอยู่และเปิด CORS แล้ว)`);
+            }
+            clearInterval(timerId);
+
+            if (!res.ok) {
+                const errBody = await res.text().catch(() => '');
+                throw new Error(`Local Backend ตอบกลับ Error (${res.status}): ${errBody.slice(0, 200)}`);
+            }
+            report(1, 100, 'ส่งไฟล์ไปยัง Local LLM สำเร็จ');
+
+            const data = await res.json();
+            let transcript = [];
+
+            if (Array.isArray(data?.transcript) && data.transcript.length > 0) {
+                for (const item of data.transcript) {
+                    const text = String(item?.text || '').trim();
+                    if (!text) continue;
+                    const sec = Math.max(0, Math.floor(Number(item?.seconds ?? item?.start ?? 0) || 0));
+                    const spk = String(item?.speaker || 'ผู้พูดคนที่ 1').trim();
+                    transcript.push({
+                        speaker: spk,
+                        timestamp: item?.timestamp || formatDuration(sec),
+                        seconds: sec,
+                        text
+                    });
+                }
+            } else {
+                const rawList = Array.isArray(data?.utterances) ? data.utterances
+                    : (Array.isArray(data?.segments) ? data.segments : []);
+                if (rawList.length > 0) {
+                    const maxStart = rawList.reduce((m, it) => Math.max(m, Number(it?.start) || 0), 0);
+                    const isMs = data?.unit === 'ms' || (durationSeconds > 0 && maxStart > durationSeconds * 5);
+                    for (const seg of rawList) {
+                        const text = String(seg?.text || '').trim();
+                        if (!text) continue;
+                        const rawStart = Number(seg?.start) || 0;
+                        const sec = Math.max(0, Math.floor(isMs ? (rawStart / 1000) : rawStart));
+                        const rawSpk = String(seg?.speaker || 'ผู้พูดคนที่ 1').trim();
+                        transcript.push({
+                            speaker: rawSpk,
+                            timestamp: formatDuration(sec),
+                            seconds: sec,
+                            text
+                        });
+                    }
+                } else if (typeof data?.compactText === 'string' && data.compactText.trim()) {
+                    transcript = parseCompactTranscript(data.compactText).transcript;
+                } else if (typeof data?.text === 'string' && data.text.trim()) {
+                    transcript.push({
+                        speaker: 'ผู้พูดคนที่ 1',
+                        timestamp: '00:00',
+                        seconds: 0,
+                        text: data.text.trim()
+                    });
+                }
+            }
+
+            if (!transcript.length) {
+                throw new Error('Local Backend ไม่ได้ส่งข้อความถอดเสียงกลับมา');
+            }
+
+            // Optional name inference ONLY if speakers are still generic (e.g. SPEAKER_00 / Speaker A) and glossaryText is provided
+            let nameInferUsage = null;
+            const uniqueSpeakers = Array.from(new Set(transcript.map(t => t.speaker)));
+            const looksGeneric = uniqueSpeakers.some(s => /^(SPEAKER_?\d+|Speaker\s*[A-Z0-9]+|ผู้พูด\s*[A-Z0-9]+|S\d+)$/i.test(s));
+            if (looksGeneric && glossaryText && geminiApiKey) {
+                report(2, 85, 'กำลังจับคู่ชื่อผู้พูดจากรายชื่อที่ระบุ...');
+                const inferred = await inferAssemblyAiSpeakerNames(transcript, glossaryText, geminiApiKey, stage2Model);
+                nameInferUsage = inferred.usage;
+                const map = inferred.map || {};
+                if (Object.keys(map).length > 0) {
+                    transcript = transcript.map(t => ({
+                        ...t,
+                        speaker: map[t.speaker] || t.speaker
+                    }));
+                }
+            }
+
+            const nameToSid = {};
+            const speakerRegistry = {};
+            const regOut = [];
+            const bodyOut = [];
+            let nextSid = 1;
+            for (const item of transcript) {
+                const spk = item.speaker || 'ผู้พูดคนที่ 1';
+                if (!nameToSid[spk]) {
+                    const sid = `S${nextSid++}`;
+                    nameToSid[spk] = sid;
+                    speakerRegistry[sid] = spk;
+                    regOut.push(`@${sid}=${spk}`);
+                }
+                bodyOut.push(`${item.timestamp}|${nameToSid[spk]}|${item.text}`);
+            }
+
+            const audioDurSec = Number(data?.audio_duration || data?.duration || durationSeconds || 0);
+            const usage = {
+                provider: 'local_llm',
+                audioDurationSeconds: audioDurSec,
+                promptTokenCount: nameInferUsage?.promptTokenCount || 0,
+                candidatesTokenCount: nameInferUsage?.candidatesTokenCount || 0,
+                thoughtsTokenCount: nameInferUsage?.thoughtsTokenCount || 0,
+                totalTokenCount: nameInferUsage?.totalTokenCount || 0
+            };
+
+            return {
+                transcript,
+                compactText: [...regOut, ...bodyOut].join('\n'),
+                speakerRegistry,
+                usage
+            };
+        }
+
         // --- Stage 2: Deep Summarization from Text Only ---
         function buildStage2SummarySchema() {
             return {
@@ -4904,8 +5137,11 @@ ${combinedDigests}`;
             const apiKey = getActiveApiKey();
             const stage1Provider = getStage1Provider();
             const assemblyAiKey = getAssemblyAiApiKey();
+            const localCfg = getLocalLlmConfig();
             const modelId = getActiveModelId();
-            const stage1Model = (stage1Provider === 'assemblyai') ? 'assemblyai-universal-2' : getStage1ModelId();
+            const stage1Model = (stage1Provider === 'assemblyai')
+                ? 'assemblyai-universal-2'
+                : (stage1Provider === 'local_llm' ? `local-llm-${localCfg.model}` : getStage1ModelId());
             const pipelineMode = getPipelineMode();
             const summaryOnly = isSummaryOnlyMode();
             const useTwoStage = pipelineMode === 'two_stage' && !summaryOnly;
@@ -4921,10 +5157,18 @@ ${combinedDigests}`;
                 openSettingsModal();
                 return;
             }
+            if (useTwoStage && stage1Provider === 'local_llm' && !localCfg.endpoint) {
+                showToast('กรุณากรอก Local Backend URL ใน Settings ก่อนประมวลผล', 'error');
+                openSettingsModal();
+                return;
+            }
 
             const noteId = 'note_' + Date.now();
+            const s1Badge = stage1Provider === 'assemblyai'
+                ? 'AssemblyAI'
+                : (stage1Provider === 'local_llm' ? 'Local LLM' : shortModelName(stage1Model));
             const badgeText = useTwoStage
-                ? `${stage1Provider === 'assemblyai' ? 'AssemblyAI' : shortModelName(stage1Model)} → ${shortModelName(modelId)}`
+                ? `${s1Badge} → ${shortModelName(modelId)}`
                 : `${modelId}${summaryOnly ? ' · Summary-Only' : ''}`;
 
             document.getElementById('viewProcessing').classList.remove('hidden');
@@ -4973,6 +5217,19 @@ ${combinedDigests}`;
                     await dbPutNote(workingNote).catch(() => {});
                     await refreshHistoryList().catch(() => {});
                     showToast(`AssemblyAI ผิดพลาด: ${aaiErr.message} (ไฟล์เสียงยังถูกเก็บไว้ในเครื่อง)`, 'error');
+                    return;
+                }
+            } else if (useTwoStage && stage1Provider === 'local_llm') {
+                try {
+                    s1 = await runLocalLlmStage1(blob, fileName, durationSeconds, glossaryText, localCfg, apiKey, modelId, (step, pct, msg) => {
+                        setProcessingStep(step, pct, msg);
+                    });
+                } catch (localErr) {
+                    console.error('Local LLM Stage 1 Error:', localErr);
+                    document.getElementById('viewProcessing').classList.add('hidden');
+                    await dbPutNote(workingNote).catch(() => {});
+                    await refreshHistoryList().catch(() => {});
+                    showToast(`Local LLM ผิดพลาด: ${localErr.message} (ไฟล์เสียงยังถูกเก็บไว้ในเครื่อง)`, 'error');
                     return;
                 }
             } else if (useTwoStage) {
@@ -5338,7 +5595,9 @@ ${combinedDigests}`;
                         const s1Str = u.stage1
                             ? (u.stage1.provider === 'assemblyai'
                                 ? `S1 (AssemblyAI): ${s1Cost}[${formatDuration(u.stage1.audioDurationSeconds || 0)}]`
-                                : `S1 (${shortModelName(u.stage1Model || '')}): ${s1Cost}[In ${formatCompactTokens(u.stage1.promptTokenCount)} / Out ${formatCompactTokens(u.stage1.candidatesTokenCount)}]`)
+                                : (u.stage1.provider === 'local_llm'
+                                    ? `S1 (Local LLM): ${s1Cost}[${formatDuration(u.stage1.audioDurationSeconds || 0)}]`
+                                    : `S1 (${shortModelName(u.stage1Model || '')}): ${s1Cost}[In ${formatCompactTokens(u.stage1.promptTokenCount)} / Out ${formatCompactTokens(u.stage1.candidatesTokenCount)}]`))
                             : '';
                         const s2Str = u.stage2
                             ? `S2 (${shortModelName(u.stage2Model || '')}): ${s2Cost}[In ${formatCompactTokens(u.stage2.promptTokenCount)} / Out+Think ${formatCompactTokens((u.stage2.candidatesTokenCount || 0) + (u.stage2.thoughtsTokenCount || 0))}]`
@@ -6067,7 +6326,10 @@ ${combinedDigests}`;
             const durationSeconds = currentNote.durationSeconds || 0;
             const stage1Provider = getStage1Provider();
             const assemblyAiKey = getAssemblyAiApiKey();
-            const stage1Model = (stage1Provider === 'assemblyai') ? 'assemblyai-universal-2' : getStage1ModelId();
+            const localCfg = getLocalLlmConfig();
+            const stage1Model = (stage1Provider === 'assemblyai')
+                ? 'assemblyai-universal-2'
+                : (stage1Provider === 'local_llm' ? `local-llm-${localCfg.model}` : getStage1ModelId());
             const pipelineMode = getPipelineMode();
             const summaryOnly = isSummaryOnlyMode();
             const useTwoStage = pipelineMode === 'two_stage' && !summaryOnly;
@@ -6076,8 +6338,16 @@ ${combinedDigests}`;
                 openSettingsModal();
                 return;
             }
+            if (useTwoStage && stage1Provider === 'local_llm' && !localCfg.endpoint) {
+                showToast('กรุณากรอก Local Backend URL ใน Settings ก่อนประมวลผล', 'error');
+                openSettingsModal();
+                return;
+            }
+            const s1Badge = stage1Provider === 'assemblyai'
+                ? 'AssemblyAI'
+                : (stage1Provider === 'local_llm' ? 'Local LLM' : shortModelName(stage1Model));
             const badgeText = useTwoStage
-                ? `${stage1Provider === 'assemblyai' ? 'AssemblyAI' : shortModelName(stage1Model)} → ${shortModelName(modelId)}`
+                ? `${s1Badge} → ${shortModelName(modelId)}`
                 : `${shortModelName(modelId)}${summaryOnly ? ' · Summary-Only' : ''}`;
 
             document.getElementById('viewProcessing').classList.remove('hidden');
@@ -6088,6 +6358,10 @@ ${combinedDigests}`;
             try {
                 if (useTwoStage && stage1Provider === 'assemblyai') {
                     s1 = await runAssemblyAiStage1(blob, durationSeconds, glossaryText, assemblyAiKey, apiKey, modelId, (step, pct, msg) => {
+                        setProcessingStep(step, pct, msg);
+                    });
+                } else if (useTwoStage && stage1Provider === 'local_llm') {
+                    s1 = await runLocalLlmStage1(blob, fileName, durationSeconds, glossaryText, localCfg, apiKey, modelId, (step, pct, msg) => {
                         setProcessingStep(step, pct, msg);
                     });
                 } else if (useTwoStage) {
@@ -6520,6 +6794,21 @@ ${combinedDigests}`;
             document.getElementById('apiKeyInput').value = localStorage.getItem(LS_API_KEY) || '';
             const aaiInput = document.getElementById('assemblyAiKeyInput');
             if (aaiInput) aaiInput.value = localStorage.getItem(LS_ASSEMBLYAI_KEY) || '';
+            const lCfg = getLocalLlmConfig();
+            const lUrl = document.getElementById('localLlmUrlInput');
+            if (lUrl) lUrl.value = lCfg.rawUrl;
+            const lLang = document.getElementById('localLlmLangSelect');
+            if (lLang) lLang.value = lCfg.language;
+            const lModel = document.getElementById('localLlmModelSelect');
+            if (lModel) lModel.value = lCfg.model;
+            const lMin = document.getElementById('localLlmMinSpeakersInput');
+            if (lMin) lMin.value = lCfg.minSpeakers;
+            const lMax = document.getElementById('localLlmMaxSpeakersInput');
+            if (lMax) lMax.value = lCfg.maxSpeakers;
+            const lPrompt = document.getElementById('localLlmInitialPromptInput');
+            if (lPrompt) lPrompt.value = lCfg.initialPrompt;
+            const lVp = document.getElementById('localLlmUseVoiceprintsToggle');
+            if (lVp) lVp.checked = lCfg.useVoiceprints;
             pendingPipelineMode = getPipelineMode();
             pendingStage1Provider = getStage1Provider();
             const s1Input = document.getElementById('stage1ModelInput');
@@ -6546,6 +6835,13 @@ ${combinedDigests}`;
         function saveSettings() {
             const key = document.getElementById('apiKeyInput').value.trim();
             const aaiKey = (document.getElementById('assemblyAiKeyInput')?.value || '').trim();
+            const lUrl = (document.getElementById('localLlmUrlInput')?.value || '').trim().replace(/\/+$/, '') || DEFAULT_LOCAL_LLM_URL;
+            const lLang = (document.getElementById('localLlmLangSelect')?.value || 'th').trim() || 'th';
+            const lModel = (document.getElementById('localLlmModelSelect')?.value || DEFAULT_LOCAL_LLM_MODEL).trim() || DEFAULT_LOCAL_LLM_MODEL;
+            const lMin = (document.getElementById('localLlmMinSpeakersInput')?.value || '').trim();
+            const lMax = (document.getElementById('localLlmMaxSpeakersInput')?.value || '').trim();
+            const lPrompt = (document.getElementById('localLlmInitialPromptInput')?.value || '').trim();
+            const lVp = document.getElementById('localLlmUseVoiceprintsToggle')?.checked !== false;
             const model = document.getElementById('modelIdInput').value.trim() || DEFAULT_MODEL_ID;
             const s1Model = (document.getElementById('stage1ModelInput')?.value || '').trim() || DEFAULT_STAGE1_MODEL;
             const s1ThinkOff = document.getElementById('stage1ThinkOffToggle')?.checked !== false;
@@ -6554,6 +6850,16 @@ ${combinedDigests}`;
             else localStorage.removeItem(LS_API_KEY);
             if (aaiKey) localStorage.setItem(LS_ASSEMBLYAI_KEY, aaiKey);
             else localStorage.removeItem(LS_ASSEMBLYAI_KEY);
+            localStorage.setItem(LS_LOCAL_LLM_URL, lUrl);
+            localStorage.setItem(LS_LOCAL_LLM_LANG, lLang);
+            localStorage.setItem(LS_LOCAL_LLM_MODEL, lModel);
+            if (lMin) localStorage.setItem(LS_LOCAL_LLM_MIN_SPK, lMin);
+            else localStorage.removeItem(LS_LOCAL_LLM_MIN_SPK);
+            if (lMax) localStorage.setItem(LS_LOCAL_LLM_MAX_SPK, lMax);
+            else localStorage.removeItem(LS_LOCAL_LLM_MAX_SPK);
+            if (lPrompt) localStorage.setItem(LS_LOCAL_LLM_PROMPT, lPrompt);
+            else localStorage.removeItem(LS_LOCAL_LLM_PROMPT);
+            localStorage.setItem(LS_LOCAL_LLM_VOICEPRINTS, lVp ? '1' : '0');
             localStorage.setItem(LS_PIPELINE_MODE, pendingPipelineMode || DEFAULT_PIPELINE_MODE);
             localStorage.setItem(LS_STAGE1_PROVIDER, pendingStage1Provider || DEFAULT_STAGE1_PROVIDER);
             localStorage.setItem(LS_STAGE1_MODEL, s1Model);
@@ -6562,7 +6868,8 @@ ${combinedDigests}`;
             localStorage.setItem(LS_THINKING_LEVEL, pendingThinkingLevel || DEFAULT_THINKING_LEVEL);
             updateActiveModelTag();
             closeSettingsModal();
-            const s1Label = getStage1Provider() === 'assemblyai' ? 'AssemblyAI' : shortModelName(s1Model);
+            const prov = getStage1Provider();
+            const s1Label = prov === 'assemblyai' ? 'AssemblyAI' : (prov === 'local_llm' ? 'Local LLM' : shortModelName(s1Model));
             const modeDesc = getPipelineMode() === 'two_stage'
                 ? `2-Stage: ${s1Label} → ${shortModelName(model)}`
                 : `1-Stage: ${shortModelName(model)}`;
