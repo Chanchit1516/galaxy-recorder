@@ -3750,7 +3750,7 @@ ${tpl.instruction}${glossaryBlock}
             return target;
         }
 
-        async function runStage1Transcription(audioPart, durationSeconds, glossaryText, apiKey, stage1Model, thinkOff) {
+        async function runStage1Transcription(audioPart, durationSeconds, glossaryText, apiKey, stage1Model, thinkOff, initialContinuityCard = '') {
             const windows = [];
             if (durationSeconds > 4500 && audioPart.fileData) {
                 const winSec = 2700;
@@ -3769,7 +3769,7 @@ ${tpl.instruction}${glossaryBlock}
 
             let combinedRaw = '';
             let combinedUsage = null;
-            let continuityCard = '';
+            let continuityCard = initialContinuityCard || '';
 
             for (let wIdx = 0; wIdx < windows.length; wIdx++) {
                 const winSpec = windows[wIdx];
@@ -3837,6 +3837,158 @@ ${tpl.instruction}${glossaryBlock}
                 transcript: parsed.transcript,
                 compactText: parsed.compactText,
                 speakerRegistry: parsed.speakerRegistry,
+                usage: combinedUsage
+            };
+        }
+
+        function encodePcm16MonoWavBlob(samplesFloat32, sampleRate = 16000) {
+            const len = samplesFloat32.length;
+            const buffer = new ArrayBuffer(44 + len * 2);
+            const view = new DataView(buffer);
+            const writeStr = (off, str) => {
+                for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+            };
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + len * 2, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, 'data');
+            view.setUint32(40, len * 2, true);
+            let offset = 44;
+            for (let i = 0; i < len; i++, offset += 2) {
+                const s = Math.max(-1, Math.min(1, samplesFloat32[i]));
+                view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            }
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        async function sliceAudioBlobToWavChunks(blob, chunkDurationSec = 900) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            const ctx = new AudioCtx();
+            try {
+                const arrBuf = await blob.arrayBuffer();
+                const audioBuf = await ctx.decodeAudioData(arrBuf);
+                const totalDur = audioBuf.duration;
+                if (!totalDur || totalDur <= chunkDurationSec) return null;
+
+                const srcRate = audioBuf.sampleRate;
+                const targetRate = 16000;
+                const numCh = audioBuf.numberOfChannels;
+                const channels = [];
+                for (let c = 0; c < numCh; c++) channels.push(audioBuf.getChannelData(c));
+
+                const srcLen = audioBuf.length;
+                const ratio = srcRate / targetRate;
+                const outLen = Math.floor(srcLen / ratio);
+                const mono16k = new Float32Array(outLen);
+                for (let i = 0; i < outLen; i++) {
+                    const srcIdx = Math.min(srcLen - 1, Math.floor(i * ratio));
+                    let sum = 0;
+                    for (let c = 0; c < numCh; c++) sum += channels[c][srcIdx];
+                    mono16k[i] = sum / numCh;
+                }
+
+                const samplesPerChunk = chunkDurationSec * targetRate;
+                const chunks = [];
+                for (let startSample = 0; startSample < outLen; startSample += samplesPerChunk) {
+                    const endSample = Math.min(outLen, startSample + samplesPerChunk);
+                    if (endSample - startSample < targetRate * 3) continue; // skip <3s tail
+                    const slice = mono16k.subarray(startSample, endSample);
+                    const wavBlob = encodePcm16MonoWavBlob(slice, targetRate);
+                    const startSec = Math.floor(startSample / targetRate);
+                    const endSec = Math.ceil(endSample / targetRate);
+                    chunks.push({
+                        blob: wavBlob,
+                        startSec,
+                        endSec,
+                        durationSec: Math.max(1, endSec - startSec)
+                    });
+                }
+                return chunks.length >= 2 ? chunks : null;
+            } finally {
+                ctx.close().catch(() => {});
+            }
+        }
+
+        async function runChunkedStage1IfLong(blob, durationSeconds, glossaryText, apiKey, stage1Model, thinkOff) {
+            if (!blob || durationSeconds <= 1080 || blob.size > 250 * 1024 * 1024) {
+                return null;
+            }
+            setProcessingStep(2, 0, 'กำลังแบ่งไฟล์เสียงเป็นช่วงละ 15 นาทีเพื่อให้ถอดครบ 100%...');
+            let chunks = null;
+            try {
+                chunks = await sliceAudioBlobToWavChunks(blob, 900);
+            } catch (sliceErr) {
+                console.warn('On-device audio slicing failed, falling back to single-file Stage 1:', sliceErr);
+                return null;
+            }
+            if (!chunks || chunks.length < 2) return null;
+
+            const mergedTranscript = [];
+            const mergedRegistry = {};
+            let combinedUsage = null;
+            let continuityHint = '';
+
+            for (let i = 0; i < chunks.length; i++) {
+                const ch = chunks[i];
+                const startLbl = formatDuration(ch.startSec);
+                const endLbl = formatDuration(ch.endSec);
+                setProcessingStep(2, 0, `Stage 1: ถอดเสียงช่วงที่ ${i + 1}/${chunks.length} (${startLbl}–${endLbl})...`);
+
+                let chAudioPart;
+                if (ch.blob.size < INLINE_THRESHOLD_BYTES) {
+                    const b64 = await blobToBase64(ch.blob);
+                    chAudioPart = { inlineData: { mimeType: 'audio/wav', data: b64 } };
+                } else {
+                    const up = await uploadLargeFileResumable(ch.blob, 'audio/wav', `chunk_${i + 1}.wav`, apiKey);
+                    chAudioPart = { fileData: { mimeType: up.mimeType, fileUri: up.uri } };
+                }
+
+                const res = await runStage1Transcription(chAudioPart, ch.durationSec, glossaryText, apiKey, stage1Model, thinkOff, continuityHint);
+                combinedUsage = mergeUsageMetadata(combinedUsage, res.usage);
+
+                for (const t of res.transcript) {
+                    const absSec = (Number(t.seconds) || 0) + ch.startSec;
+                    mergedTranscript.push({
+                        speaker: t.speaker,
+                        timestamp: formatDuration(absSec),
+                        seconds: absSec,
+                        text: t.text
+                    });
+                }
+                Object.assign(mergedRegistry, res.speakerRegistry || {});
+
+                const regLines = Object.entries(mergedRegistry).map(([k, v]) => `@${k}=${v}`);
+                const tailLines = mergedTranscript.slice(-2).map(t => `${t.timestamp}|${t.speaker}|${t.text}`);
+                continuityHint = regLines.length ? [...regLines, ...tailLines].join('\n') : '';
+            }
+
+            const nameToSid = {};
+            const regOut = [];
+            const bodyOut = [];
+            let nextSid = 1;
+            for (const item of mergedTranscript) {
+                const spk = item.speaker || 'ผู้พูดคนที่ 1';
+                if (!nameToSid[spk]) {
+                    const sid = `S${nextSid++}`;
+                    nameToSid[spk] = sid;
+                    regOut.push(`@${sid}=${spk}`);
+                }
+                bodyOut.push(`${item.timestamp}|${nameToSid[spk]}|${item.text}`);
+            }
+
+            return {
+                transcript: mergedTranscript,
+                compactText: [...regOut, ...bodyOut].join('\n'),
+                speakerRegistry: mergedRegistry,
                 usage: combinedUsage
             };
         }
@@ -4307,28 +4459,42 @@ ${combinedDigests}`;
             allNotesCache = [workingNote, ...allNotesCache.filter(n => n.id !== noteId)];
             await dbPutNote(workingNote).catch(() => {});
 
-            let audioPart;
+            let audioPart = null;
             let cachedFileUri = null;
             let cachedFileUriExpiresAt = null;
+            let s1 = null;
 
-            try {
-                if (blob.size < INLINE_THRESHOLD_BYTES) {
-                    setProcessingStep(1, 45, `INLINE MODE (${(blob.size / (1024*1024)).toFixed(1)} MB)...`);
-                    const base64Data = await blobToBase64(blob);
-                    audioPart = { inlineData: { mimeType: cleanMime, data: base64Data } };
-                    setProcessingStep(1, 100, 'พร้อมส่งวิเคราะห์');
-                } else {
-                    const uploaded = await uploadLargeFileResumable(blob, cleanMime, fileName, apiKey);
-                    audioPart = { fileData: { mimeType: uploaded.mimeType, fileUri: uploaded.uri } };
-                    cachedFileUri = uploaded.uri;
-                    cachedFileUriExpiresAt = uploaded.expiresAt;
+            if (useTwoStage) {
+                try {
+                    s1 = await runChunkedStage1IfLong(blob, durationSeconds, glossaryText, apiKey, stage1Model, isStage1ThinkingOff());
+                } catch (chunkErr) {
+                    console.warn('Chunked Stage 1 failed, falling back to single-file:', chunkErr);
+                    s1 = null;
                 }
-            } catch (uploadErr) {
-                console.error('Audio Upload Error:', uploadErr);
-                document.getElementById('viewProcessing').classList.add('hidden');
-                await refreshHistoryList().catch(() => {});
-                showToast(`อัปโหลดไฟล์ไม่สำเร็จ: ${uploadErr.message} (ไฟล์เสียงถูกบันทึกสำรองไว้ในเครื่องแล้ว)`, 'error');
-                return;
+            }
+
+            if (!s1) {
+                try {
+                    if (blob.size < INLINE_THRESHOLD_BYTES) {
+                        setProcessingStep(1, 45, `INLINE MODE (${(blob.size / (1024*1024)).toFixed(1)} MB)...`);
+                        const base64Data = await blobToBase64(blob);
+                        audioPart = { inlineData: { mimeType: cleanMime, data: base64Data } };
+                        setProcessingStep(1, 100, 'พร้อมส่งวิเคราะห์');
+                    } else {
+                        const uploaded = await uploadLargeFileResumable(blob, cleanMime, fileName, apiKey);
+                        audioPart = { fileData: { mimeType: uploaded.mimeType, fileUri: uploaded.uri } };
+                        cachedFileUri = uploaded.uri;
+                        cachedFileUriExpiresAt = uploaded.expiresAt;
+                    }
+                } catch (uploadErr) {
+                    console.error('Audio Upload Error:', uploadErr);
+                    document.getElementById('viewProcessing').classList.add('hidden');
+                    await refreshHistoryList().catch(() => {});
+                    showToast(`อัปโหลดไฟล์ไม่สำเร็จ: ${uploadErr.message} (ไฟล์เสียงถูกบันทึกสำรองไว้ในเครื่องแล้ว)`, 'error');
+                    return;
+                }
+            } else {
+                setProcessingStep(1, 100, 'แบ่งช่วงเสียงเรียบร้อย');
             }
 
             workingNote.fileUri = cachedFileUri;
@@ -4336,17 +4502,18 @@ ${combinedDigests}`;
 
             if (useTwoStage) {
                 // --- STAGE 1: Audio -> Compact Transcript ---
-                let s1;
-                try {
-                    setProcessingStep(2, 0, `Stage 1: ถอดเสียง + แยกผู้พูด (${shortModelName(stage1Model)})...`);
-                    s1 = await runStage1Transcription(audioPart, durationSeconds, glossaryText, apiKey, stage1Model, isStage1ThinkingOff());
-                } catch (s1Err) {
-                    console.error('Stage 1 Error:', s1Err);
-                    document.getElementById('viewProcessing').classList.add('hidden');
-                    await dbPutNote(workingNote).catch(() => {});
-                    await refreshHistoryList().catch(() => {});
-                    showToast(`Stage 1 ผิดพลาด: ${s1Err.message} (ไฟล์เสียงยังถูกเก็บไว้ในเครื่อง)`, 'error');
-                    return;
+                if (!s1) {
+                    try {
+                        setProcessingStep(2, 0, `Stage 1: ถอดเสียง + แยกผู้พูด (${shortModelName(stage1Model)})...`);
+                        s1 = await runStage1Transcription(audioPart, durationSeconds, glossaryText, apiKey, stage1Model, isStage1ThinkingOff());
+                    } catch (s1Err) {
+                        console.error('Stage 1 Error:', s1Err);
+                        document.getElementById('viewProcessing').classList.add('hidden');
+                        await dbPutNote(workingNote).catch(() => {});
+                        await refreshHistoryList().catch(() => {});
+                        showToast(`Stage 1 ผิดพลาด: ${s1Err.message} (ไฟล์เสียงยังถูกเก็บไว้ในเครื่อง)`, 'error');
+                        return;
+                    }
                 }
 
                 // CHECKPOINT 1: Save Transcript + fileUri + Stage 1 usage before Stage 2
@@ -5396,23 +5563,39 @@ ${combinedDigests}`;
             document.getElementById('viewProcessing').classList.remove('hidden');
             resetProcessingUI(`RE-LISTEN // ${TEMPLATES[newTemplateKey].label}`, badgeText, useTwoStage);
 
-            let audioPart;
+            let audioPart = null;
+            let s1 = null;
             try {
-                if (blob.size < INLINE_THRESHOLD_BYTES) {
-                    setProcessingStep(1, 45, `INLINE MODE (${(blob.size / (1024 * 1024)).toFixed(1)} MB)...`);
-                    const base64Data = await blobToBase64(blob);
-                    audioPart = { inlineData: { mimeType: cleanMime, data: base64Data } };
-                    setProcessingStep(1, 100, 'พร้อมส่งวิเคราะห์');
+                if (useTwoStage) {
+                    try {
+                        s1 = await runChunkedStage1IfLong(blob, durationSeconds, glossaryText, apiKey, stage1Model, isStage1ThinkingOff());
+                    } catch (chunkErr) {
+                        console.warn('Chunked Stage 1 failed in re-listen, falling back:', chunkErr);
+                        s1 = null;
+                    }
+                }
+
+                if (!s1) {
+                    if (blob.size < INLINE_THRESHOLD_BYTES) {
+                        setProcessingStep(1, 45, `INLINE MODE (${(blob.size / (1024 * 1024)).toFixed(1)} MB)...`);
+                        const base64Data = await blobToBase64(blob);
+                        audioPart = { inlineData: { mimeType: cleanMime, data: base64Data } };
+                        setProcessingStep(1, 100, 'พร้อมส่งวิเคราะห์');
+                    } else {
+                        const uploaded = await uploadLargeFileResumable(blob, cleanMime, fileName, apiKey);
+                        audioPart = { fileData: { mimeType: uploaded.mimeType, fileUri: uploaded.uri } };
+                        currentNote.fileUri = uploaded.uri;
+                        currentNote.fileUriExpiresAt = uploaded.expiresAt;
+                    }
                 } else {
-                    const uploaded = await uploadLargeFileResumable(blob, cleanMime, fileName, apiKey);
-                    audioPart = { fileData: { mimeType: uploaded.mimeType, fileUri: uploaded.uri } };
-                    currentNote.fileUri = uploaded.uri;
-                    currentNote.fileUriExpiresAt = uploaded.expiresAt;
+                    setProcessingStep(1, 100, 'แบ่งช่วงเสียงเรียบร้อย');
                 }
 
                 if (useTwoStage) {
-                    setProcessingStep(2, 0, `Stage 1: ฟังเสียงและถอดความใหม่ (${shortModelName(stage1Model)})...`);
-                    const s1 = await runStage1Transcription(audioPart, durationSeconds, glossaryText, apiKey, stage1Model, isStage1ThinkingOff());
+                    if (!s1) {
+                        setProcessingStep(2, 0, `Stage 1: ฟังเสียงและถอดความใหม่ (${shortModelName(stage1Model)})...`);
+                        s1 = await runStage1Transcription(audioPart, durationSeconds, glossaryText, apiKey, stage1Model, isStage1ThinkingOff());
+                    }
 
                     const s1SpeakerMap = {};
                     s1.transcript.forEach(t => { if (!s1SpeakerMap[t.speaker]) s1SpeakerMap[t.speaker] = t.speaker; });
