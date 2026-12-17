@@ -3363,8 +3363,14 @@
             const s4Detail = document.getElementById('step4Detail');
 
             if (isTwoStage) {
-                if (s2Title) s2Title.textContent = `Stage 1: ถอดเสียง + แยกผู้พูด (${shortModelName(getStage1ModelId())})`;
-                if (s2Detail) s2Detail.textContent = 'ปิด Thinking เพื่อประหยัด Token สูงสุด...';
+                const prov = getStage1Provider();
+                const s1TitleLabel = prov === 'assemblyai'
+                    ? 'AssemblyAI · Universal-2'
+                    : (prov === 'local_llm' ? `Local LLM · ${getLocalLlmConfig().model.split('/').pop()}` : shortModelName(getStage1ModelId()));
+                if (s2Title) s2Title.textContent = `Stage 1: ถอดเสียง + แยกผู้พูด (${s1TitleLabel})`;
+                if (s2Detail) s2Detail.textContent = prov === 'local_llm'
+                    ? `ส่งไฟล์ไปที่ ${getLocalLlmConfig().endpoint}...`
+                    : (prov === 'assemblyai' ? 'ถอดเสียง & แยกผู้พูดผ่าน AssemblyAI...' : 'ปิด Thinking เพื่อประหยัด Token สูงสุด...');
                 if (s3Title) s3Title.textContent = `Stage 2: วิเคราะห์และสรุป 5 ส่วน (${shortModelName(getActiveModelId())})`;
                 if (s3Detail) s3Detail.textContent = 'ส่งเฉพาะ Text เข้าระบบ (ไม่ส่งไฟล์เสียงซ้ำ)...';
                 if (s4Row) s4Row.classList.remove('hidden');
