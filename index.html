@@ -3534,7 +3534,12 @@ ${tpl.instruction}${glossaryBlock}
         }
 
         function parseCompactTranscript(rawText) {
-            const lines = (rawText || '').replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').split(/\r?\n/);
+            const normalizedRaw = (rawText || '')
+                .replace(/```[a-z]*\n?/gi, '')
+                .replace(/```/g, '')
+                .replace(/\s+(?=@S\d+\s*[=:])/gi, '\n')
+                .replace(/\s+(?=\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s*\|)/g, '\n');
+            const lines = normalizedRaw.split(/\r?\n/);
             const speakerRegistry = {};
             const transcript = [];
 
@@ -3956,7 +3961,10 @@ ${tpl.instruction}${glossaryBlock}
                 combinedUsage = mergeUsageMetadata(combinedUsage, res.usage);
 
                 for (const t of res.transcript) {
-                    const absSec = (Number(t.seconds) || 0) + ch.startSec;
+                    const relSec = Math.min(ch.durationSec, Math.max(0, Number(t.seconds) || 0));
+                    const absSec = relSec + ch.startSec;
+                    const recentDup = mergedTranscript.slice(-5).some(prev => prev.text === t.text && Math.abs((prev.seconds || 0) - absSec) <= 180);
+                    if (recentDup) continue;
                     mergedTranscript.push({
                         speaker: t.speaker,
                         timestamp: formatDuration(absSec),
