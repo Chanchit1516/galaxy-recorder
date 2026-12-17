@@ -829,12 +829,36 @@
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <p class="text-xs text-paper-muted dark:text-graphite-muted">สรุปใหม่จากบทสนทนาเดิม (Text) ด้วยโหมดอื่นทันที ไม่ต้องอัปโหลดไฟล์เสียงซ้ำ</p>
-            <div class="grid grid-cols-2 gap-2">
-                <button onclick="runResummarize('meeting')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">ประชุมงาน</button>
-                <button onclick="runResummarize('lecture')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">เลกเชอร์ / อบรม</button>
-                <button onclick="runResummarize('interview')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">สัมภาษณ์</button>
-                <button onclick="runResummarize('general')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">คุยทั่วไป</button>
+
+            <!-- Source Mode Selector: Transcript vs Re-listen Audio -->
+            <div class="space-y-1.5">
+                <label class="text-[11px] font-mono uppercase tracking-wider text-paper-muted dark:text-graphite-muted">แหล่งข้อมูลสำหรับสรุปใหม่</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="resumSrcTranscript" onclick="setResummarizeSource('transcript')" class="p-2.5 rounded-xl border text-left transition active:scale-95">
+                        <div class="flex items-center gap-1.5 text-xs font-semibold">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>จาก Transcript</span>
+                        </div>
+                        <p class="text-[10px] text-paper-muted dark:text-graphite-muted mt-0.5 leading-snug">ใช้ข้อความเดิม สรุปใหม่เร็ว &amp; ประหยัด</p>
+                    </button>
+                    <button type="button" id="resumSrcAudio" onclick="setResummarizeSource('audio')" class="p-2.5 rounded-xl border text-left transition active:scale-95">
+                        <div class="flex items-center gap-1.5 text-xs font-semibold">
+                            <i data-lucide="headphones" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>ฟัง Audio ใหม่</span>
+                        </div>
+                        <p id="resumAudioHint" class="text-[10px] text-paper-muted dark:text-graphite-muted mt-0.5 leading-snug">ฟังเสียงและถอดความ/สรุปใหม่ตั้งแต่ต้น</p>
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-[11px] font-mono uppercase tracking-wider text-paper-muted dark:text-graphite-muted">เลือกโหมดที่ต้องการสรุป</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="runResummarize('meeting')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">ประชุมงาน</button>
+                    <button onclick="runResummarize('lecture')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">เลกเชอร์ / อบรม</button>
+                    <button onclick="runResummarize('interview')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">สัมภาษณ์</button>
+                    <button onclick="runResummarize('general')" class="py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold active:scale-95 transition">คุยทั่วไป</button>
+                </div>
             </div>
         </div>
     </div>
@@ -3437,14 +3461,14 @@
             return `คุณคือบรรณาธิการถอดเสียงและสรุปบทสนทนาระดับมืออาชีพ (Galaxy Recorder)
 ${tpl.instruction}${glossaryBlock}
 กฎเหล็ก (ห้ามฝ่าฝืน):
-1. กระชับ ไม่เวิ้นเว้อ ห้ามเกริ่นนำ (เช่น "จากการฟังไฟล์เสียงพบว่า...") ให้เข้าประเด็นทันที
-2. Thai-English Code-Switching: คงศัพท์เทคนิค ชื่อระบบ หรือคำทับศัพท์ภาษาอังกฤษไว้เป็นภาษาอังกฤษตามที่พูดจริง ห้ามแปลเป็นภาษาไทยที่ฟังดูฝืน
+1. เข้าประเด็นทันที ห้ามเกริ่นนำ (เช่น "จากการฟังไฟล์เสียงพบว่า...") แต่ห้ามสรุปแบบกว้างๆ ลอยๆ (เช่น "อธิบายเรื่อง A", "หารือเรื่อง B") — ต้องอธิบายสาระ เงื่อนไข กฎ Logic หรือขั้นตอนจริงที่พูดกันให้คนอ่านเข้าใจได้เลยโดยไม่ต้องกลับไปฟังซ้ำ
+2. Thai-English Code-Switching: คงศัพท์เทคนิค ชื่อฟิลด์ ชื่อระบบ ตาราง (Table) หรือคำทับศัพท์ภาษาอังกฤษไว้ตามที่พูดจริง ห้ามแปลเป็นภาษาไทยที่ฟังดูฝืน
 3. Anti-Hallucination: หากช่วงใดเสียงเบา พูดแทรกกัน หรือไม่ชัดเจน ให้ใส่ "[ฟังไม่ชัด]" ห้ามเดาตัวเลข วันที่ หรืองบประมาณเองเด็ดขาด
 4. Evidence-Linked Summary: ทุกข้อใน keyTakeaways, decisions และ actionItems ต้องแนบ timestamp ("MM:SS") และ seconds (ตัวเลขวินาที) ที่อ้างอิงตรงกับช่วงเวลาจริงในเสียง
-5. tldr ต้องไม่เกิน 2-3 ประโยค ระบุแค่คุยเรื่องอะไรและบทสรุปคืออะไร
-6. keyTakeaways จำกัด 3-5 ข้อ สั้น กระชับ (title สั้น + insight 1 ประโยค)
-7. แยกผู้พูด (Speaker Diarization): ฟังและแยกผู้พูดทุกคนตามน้ำเสียงและบริบทจริงอย่างละเอียด ห้ามจำกัดหรือยุบรวมผู้พูดหลายคนให้เหลือแค่ 2 คนเด็ดขาด หากมี 3 คนขึ้นไปให้ไล่ลำดับ "ผู้พูดคนที่ 1", "ผู้พูดคนที่ 2", "ผู้พูดคนที่ 3", "ผู้พูดคนที่ 4" ... ตามจำนวนจริงทั้งหมด (หรือใช้ชื่อจริงหากมีการเรียกชื่อในเสียง/บริบท) และต้องระบุผู้พูดทุกคนใน speakerBreakdown ให้ครบตรงกับ transcript
-8. ใน decisions ใส่เฉพาะมติหรือข้อสรุปที่ตกลงเคาะกันแล้วจริงๆ หากไม่มีให้ส่ง []`;
+5. tldr: ความยาว 3–4 ประโยค สรุปให้เห็นภาพชัดว่าคุยเรื่องอะไร หลักการ/เงื่อนไขสำคัญที่ตกลงกันคืออะไร และใครต้องไปทำอะไรต่อ
+6. keyTakeaways: จำนวน 3–6 ข้อ (หรือ 6–10 ข้อหากคลิปยาวเกิน 45 นาที) แต่ละข้อต้องมี title ที่เฉพาะเจาะจง + insight 2–4 ประโยคที่อธิบาย "คืออะไร + เงื่อนไข/กลไก/ตัวอย่างจริง + ผลกระทบ/วิธีแก้" ให้เข้าใจครบถ้วน
+7. แยกผู้พูด (Speaker Diarization): ฟังและแยกผู้พูดทุกคนตามน้ำเสียงและบริบทจริงอย่างละเอียด ห้ามยุบรวมผู้พูดหลายคนให้เหลือแค่ 2 คนเด็ดขาด หากมี 3 คนขึ้นไปให้ไล่ลำดับ "ผู้พูดคนที่ 1", "ผู้พูดคนที่ 2", ... (หรือใช้ชื่อจริงจากเสียง/บริบท) และใน speakerBreakdown ให้ลงรายละเอียดประเด็น/เงื่อนไข/เหตุผลที่ผู้พูดหลักอธิบายจริง (ไม่ใช่แค่หัวข้อสั้นๆ)
+8. ใน decisions ใส่เฉพาะมติหรือข้อสรุปที่ตกลงเคาะกันแล้วจริงๆ พร้อมระบุรายละเอียดว่าจะเปลี่ยน/ตั้งค่า/ทำแบบไหน หากไม่มีให้ส่ง []`;
         }
 
         // --- Stage 1: Compact Speech-to-Text + Diarization ---
@@ -3813,15 +3837,15 @@ ${tpl.instruction}${glossaryBlock}
 ${tpl.instruction}${glossaryBlock}
 ความยาวการประชุม: ~${durMin} นาที (00:00 ถึง ${endLabel})
 
-กฎเหล็ก (Zero Missing Points + Full-Timeline Coverage + Concrete Details):
-1. Full-Timeline Coverage (ห้ามตกหล่นช่วงท้าย): ต้องไล่เก็บประเด็นสำคัญตั้งแต่ 00:00 จนถึง ${endLabel} ให้ครบทุกช่วงเวลา ห้ามสรุปกระจุกเฉพาะช่วงต้นชั่วโมงเด็ดขาด ทุกประเด็นสำคัญหรือการอัปเดตสถานะใน 03 speakerBreakdown ต้องถูกสะท้อนอยู่ใน 02 keyTakeaways หรือ 04/05 ด้วย
-2. Concrete Details Over Vague Labels (ห้ามสรุปกว้าง): ห้ามเขียนลอยๆ เช่น "อัปเดตสถานะระบบ", "ระบุ Defect ที่ค้าง", "จัดการระบบตามแผน" — ต้องระบุ ชื่อโมดูล / ชื่อฟอร์ม / ชื่อตาราง (Table) / ลักษณะ Defect / ตัวเลข / วันที่เป้าหมาย ให้ชัดเจนภายใน 1–2 บรรทัดต่อข้อ
-3. เกลาคำที่ ASR ฟังเพี้ยนเล็กน้อยให้ถูกต้องตามบริบทโดยห้ามเปลี่ยนความหมายหรือเดาตัวเลขเอง
-4. 01 tldr: สรุป 2–4 บรรทัด (ใคร คุยเรื่องอะไร ได้ข้อสรุปอะไร ครอบคลุมถึงช่วงท้าย)
-5. 02 keyTakeaways: จำนวน ${takeawayRange} ไล่เรียงตามเวลาจากต้นจนจบ พร้อม ts ("MM:SS") จาก Transcript
-6. 03 speakerBreakdown: แยกจุดยืน/ข้อเสนอ/ประเด็นหลักของผู้พูดแต่ละคนให้ครบทุกคน (ใช้ชื่อจริงจาก @S1=...) โดยแต่ละจุดย่อยต้องเป็น { text, ts } แนบเวลา ts ("MM:SS") ที่คนนั้นพูดจริง
-7. 04 decisions: เฉพาะมติที่ตกลงกันแล้วจริง พร้อม ts (ไม่มีส่ง [])
-8. 05 actionItems: ระบุ task (แบบเจาะจง), owner, deadline, ts ให้ชัดเจน
+กฎเหล็ก (Zero Missing Points + Self-Contained Explanatory Details):
+1. Full-Timeline Coverage (ห้ามตกหล่นช่วงท้าย): ต้องไล่เก็บประเด็นสำคัญตั้งแต่ 00:00 จนถึง ${endLabel} ให้ครบทุกช่วงเวลา ห้ามสรุปกระจุกเฉพาะช่วงต้นชั่วโมงเด็ดขาด ทุกประเด็นสำคัญหรือเงื่อนไขทางเทคนิคที่พูดถึงใน 03 speakerBreakdown ต้องถูกสะท้อนและอธิบายให้ชัดเจนใน 02 keyTakeaways หรือ 04/05 ด้วย
+2. No Meta-Summaries (ห้ามเขียนแค่วิธีเล่าเรื่องแบบกว้างๆ): ห้ามเขียนลอยๆ ประเภท "อธิบายเงื่อนไขของ X", "หารือเรื่อง Y", "ปรับปรุง Z ตามแผน" โดยไม่อธิบายเนื้อใน! ถ้าผู้พูดอธิบายเงื่อนไข, กฎ, Logic, โครงสร้างข้อมูล, Pattern, Sequence หรือขั้นตอนการทำงาน **ต้องเขียนสาระ/เงื่อนไข/ขั้นตอนจริงออกมาให้คนอ่านเข้าใจได้เลยโดยไม่ต้องเปิดฟังซ้ำ**
+3. Concrete Identifiers: ระบุชื่อ Field, ชื่อตาราง (Table), ชื่อโมดูล/ฟอร์ม, Pattern, Sequence Key, รูปแบบค่า, ตัวเลข, ข้อยกเว้น, ลักษณะ Defect หรือวันที่เป้าหมายให้ตรงกับที่พูดจริง (คงศัพท์เทคนิคภาษาอังกฤษตามจริง) และเกลาคำที่ ASR ฟังเพี้ยนเล็กน้อยตามบริบทโดยห้ามเดาตัวเลขเอง
+4. 01 tldr: ความยาว 3–4 ประโยค สรุปให้ครบทั้ง (1) คุยเรื่องอะไร/ปัญหาคืออะไร (2) สาระสำคัญหรือกลไก/เงื่อนไขหลักที่ตกลงกัน (3) ใครต้องทำอะไรต่อ ครอบคลุมถึงช่วงท้าย
+5. 02 keyTakeaways: จำนวน ${takeawayRange} ไล่เรียงตามเวลาจากต้นจนจบ พร้อม ts ("MM:SS") โดยแต่ละข้อให้ insight ยาว **2–4 ประโยค** ที่อธิบายครบทั้ง ประเด็นหลัก + เงื่อนไข/กลไก/ตัวอย่างจริง + สิ่งที่ต้องแก้หรือผลกระทบ
+6. 03 speakerBreakdown: แยกประเด็นของผู้พูดแต่ละคนให้ครบทุกคน (ใช้ชื่อจริงจาก @S1=...) โดยสำหรับผู้พูดหลัก/ผู้ชี้แจงงาน ให้เขียนแต่ละจุด { text, ts } แบบ **มีเนื้อหาอธิบายให้เข้าใจ** (ระบุเงื่อนไข เหตุผล วิธีทำงาน หรือตัวอย่างที่เขาพูดจริง ไม่ใช่แค่หัวข้อสั้นๆ) ส่วนผู้พูดที่แค่รับทราบให้สรุปตามจริง
+7. 04 decisions: เฉพาะมติที่ตกลงกันแล้วจริง พร้อมระบุรายละเอียดว่าจะเปลี่ยน/ตั้งค่า/ใช้เงื่อนไขอะไร และ ts (ไม่มีส่ง [])
+8. 05 actionItems: ระบุ task แบบเจาะจง (ทำอะไร กับระบบ/ฟิลด์/ขั้นตอนไหน), owner, deadline, ts ให้ชัดเจน
 
 === COMPACT TRANSCRIPT ===
 ${compactTranscript}`;
@@ -4723,8 +4747,48 @@ ${compactTranscript}`;
             showToast(count > 0 ? `แทนที่ทั้งหมด ${count} จุดเรียบร้อยแล้ว` : 'ไม่พบคำที่ต้องการค้นหา', count > 0 ? 'success' : 'info');
         }
 
+        let resummarizeSourceMode = 'transcript'; // 'transcript' | 'audio'
+
+        function setResummarizeSource(mode) {
+            const hasTranscript = Boolean((currentNote?.summaryData?.transcript?.length > 0) || (currentNote?.compactTranscript || '').trim());
+            const hasAudio = Boolean((currentNote?.audioBuffer instanceof ArrayBuffer) || currentNote?.audioStoredInOPFS || inMemoryAudioMap.has(currentNote?.id));
+
+            if (mode === 'audio' && !hasAudio) {
+                showToast('ไม่พบไฟล์เสียงในโน้ตนี้ (เช่น โน้ตจากลิงก์แชร์)', 'error');
+                return;
+            }
+            if (mode === 'transcript' && !hasTranscript) {
+                showToast('ไม่พบ Transcript ในโน้ตนี้ (เช่น โหมด Summary-Only) กรุณาเลือก "ฟัง Audio ใหม่"', 'error');
+                return;
+            }
+
+            resummarizeSourceMode = mode;
+            const btnTx = document.getElementById('resumSrcTranscript');
+            const btnAu = document.getElementById('resumSrcAudio');
+            const activeCls = 'p-2.5 rounded-xl border text-left transition active:scale-95 border-vermilion bg-vermilion/10 text-paper-ink dark:text-graphite-ink';
+            const idleCls = 'p-2.5 rounded-xl border text-left transition active:scale-95 border-paper-border dark:border-graphite-border bg-paper-bg dark:bg-graphite-bg text-paper-ink dark:text-graphite-ink hover:border-vermilion/60';
+            const disabledCls = 'p-2.5 rounded-xl border text-left transition border-paper-border dark:border-graphite-border bg-paper-bg/50 dark:bg-graphite-bg/50 opacity-45 cursor-not-allowed';
+
+            if (btnTx) btnTx.className = !hasTranscript ? disabledCls : (mode === 'transcript' ? activeCls : idleCls);
+            if (btnAu) btnAu.className = !hasAudio ? disabledCls : (mode === 'audio' ? activeCls : idleCls);
+        }
+
         function openResummarizeModal() {
+            if (!currentNote) return;
+            const hasTranscript = Boolean((currentNote.summaryData?.transcript?.length > 0) || (currentNote.compactTranscript || '').trim());
+            const hasAudio = Boolean((currentNote.audioBuffer instanceof ArrayBuffer) || currentNote.audioStoredInOPFS || inMemoryAudioMap.has(currentNote.id));
+
+            const hintEl = document.getElementById('resumAudioHint');
+            if (hintEl) {
+                hintEl.textContent = hasAudio
+                    ? 'ฟังเสียงและถอดความ/สรุปใหม่ตั้งแต่ต้น'
+                    : 'ไม่พบไฟล์เสียงในเครื่อง (ใช้ได้เฉพาะจาก Transcript)';
+            }
+
+            const defaultMode = hasTranscript ? 'transcript' : (hasAudio ? 'audio' : 'transcript');
+            setResummarizeSource(defaultMode);
             document.getElementById('resummarizeModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
         }
 
         function closeResummarizeModal() {
@@ -4735,12 +4799,6 @@ ${compactTranscript}`;
             closeResummarizeModal();
             if (!currentNote) return;
 
-            const transcript = currentNote.summaryData?.transcript || [];
-            if (transcript.length === 0) {
-                showToast('ไม่พบบทสนทนาสำหรับสรุปใหม่', 'error');
-                return;
-            }
-
             const apiKey = getActiveApiKey();
             if (!apiKey) {
                 showToast('กรุณากรอก Gemini API Key ใน Settings ก่อนสรุปใหม่', 'error');
@@ -4749,39 +4807,178 @@ ${compactTranscript}`;
             }
 
             const modelId = getActiveModelId();
-            resetProcessingUI(`RE-SUMMARIZE // ${TEMPLATES[newTemplateKey].label}`, modelId, false);
-            setProcessingStep(2, 0, `กำลังสรุปใหม่ด้วย ${shortModelName(modelId)} (ส่งเฉพาะ Text)...`);
+            const glossaryText = (document.getElementById('glossaryInput')?.value.trim()) || currentNote.glossary || '';
+
+            // --- MODE A: Re-summarize from existing Transcript (Text-only) ---
+            if (resummarizeSourceMode === 'transcript') {
+                const hasTranscript = Boolean((currentNote.summaryData?.transcript?.length > 0) || (currentNote.compactTranscript || '').trim());
+                if (!hasTranscript) {
+                    showToast('ไม่พบบทสนทนาสำหรับสรุปใหม่', 'error');
+                    return;
+                }
+
+                resetProcessingUI(`RE-SUMMARIZE // ${TEMPLATES[newTemplateKey].label}`, modelId, false);
+                setProcessingStep(2, 0, `กำลังสรุปใหม่ด้วย ${shortModelName(modelId)} (ส่งเฉพาะ Text)...`);
+                document.getElementById('viewProcessing').classList.remove('hidden');
+
+                try {
+                    const { summaryData, usage } = await runStage2Summarization({ ...currentNote, template: newTemplateKey, glossary: glossaryText }, apiKey, modelId);
+
+                    setProcessingStep(3, 100, 'กำลังบันทึกผลสรุปใหม่...');
+                    const mergedSpeakerMap = { ...(currentNote.speakerMap || {}) };
+                    (summaryData.speakerBreakdown || []).forEach(sp => {
+                        if (!mergedSpeakerMap[sp.speaker]) mergedSpeakerMap[sp.speaker] = sp.speaker;
+                    });
+
+                    currentNote.status = 'completed';
+                    currentNote.template = newTemplateKey;
+                    currentNote.title = summaryData.title || currentNote.title;
+                    currentNote.summaryData = summaryData;
+                    currentNote.speakerMap = mergedSpeakerMap;
+                    currentNote.actionStates = (summaryData.actionItems || []).map(() => false);
+                    currentNote.tokenUsage = buildNoteTokenUsage(
+                        currentNote.tokenUsage?.stage1Model || null,
+                        currentNote.tokenUsage?.stage1 || null,
+                        modelId,
+                        usage
+                    );
+
+                    await dbPutNote(currentNote);
+                    await refreshHistoryList().catch(() => {});
+                    renderWorkspaceContent();
+                    switchWorkspaceTab('brief');
+                    showToast(`สรุปใหม่จาก Transcript (${TEMPLATES[newTemplateKey].label}) เรียบร้อยแล้ว`, 'success');
+                } catch (err) {
+                    showToast(`สรุปใหม่ไม่สำเร็จ: ${err.message}`, 'error');
+                } finally {
+                    document.getElementById('viewProcessing').classList.add('hidden');
+                }
+                return;
+            }
+
+            // --- MODE B: Re-listen Audio & Re-summarize from scratch ---
+            const audioEntry = await getPlayableAudioForNote(currentNote);
+            if (!audioEntry?.blob) {
+                showToast('ไม่พบไฟล์เสียงในเครื่องสำหรับฟังใหม่', 'error');
+                return;
+            }
+
+            const blob = audioEntry.blob;
+            const cleanMime = (currentNote.audioMimeType || blob.type || 'audio/mp4').split(';')[0].trim();
+            const fileName = currentNote.audioFileName || currentNote.title || 'audio_resummarize';
+            const durationSeconds = currentNote.durationSeconds || 0;
+            const stage1Model = getStage1ModelId();
+            const pipelineMode = getPipelineMode();
+            const summaryOnly = isSummaryOnlyMode();
+            const useTwoStage = pipelineMode === 'two_stage' && !summaryOnly;
+            const badgeText = useTwoStage
+                ? `${shortModelName(stage1Model)} → ${shortModelName(modelId)}`
+                : `${shortModelName(modelId)}${summaryOnly ? ' · Summary-Only' : ''}`;
+
             document.getElementById('viewProcessing').classList.remove('hidden');
+            resetProcessingUI(`RE-LISTEN // ${TEMPLATES[newTemplateKey].label}`, badgeText, useTwoStage);
 
+            let audioPart;
             try {
-                const { summaryData, usage } = await runStage2Summarization({ ...currentNote, template: newTemplateKey }, apiKey, modelId);
+                if (blob.size < INLINE_THRESHOLD_BYTES) {
+                    setProcessingStep(1, 45, `INLINE MODE (${(blob.size / (1024 * 1024)).toFixed(1)} MB)...`);
+                    const base64Data = await blobToBase64(blob);
+                    audioPart = { inlineData: { mimeType: cleanMime, data: base64Data } };
+                    setProcessingStep(1, 100, 'พร้อมส่งวิเคราะห์');
+                } else {
+                    const uploaded = await uploadLargeFileResumable(blob, cleanMime, fileName, apiKey);
+                    audioPart = { fileData: { mimeType: uploaded.mimeType, fileUri: uploaded.uri } };
+                    currentNote.fileUri = uploaded.uri;
+                    currentNote.fileUriExpiresAt = uploaded.expiresAt;
+                }
 
-                setProcessingStep(3, 100, 'กำลังบันทึกผลสรุปใหม่...');
-                const mergedSpeakerMap = { ...(currentNote.speakerMap || {}) };
-                (summaryData.speakerBreakdown || []).forEach(sp => {
-                    if (!mergedSpeakerMap[sp.speaker]) mergedSpeakerMap[sp.speaker] = sp.speaker;
-                });
+                if (useTwoStage) {
+                    setProcessingStep(2, 0, `Stage 1: ฟังเสียงและถอดความใหม่ (${shortModelName(stage1Model)})...`);
+                    const s1 = await runStage1Transcription(audioPart, durationSeconds, glossaryText, apiKey, stage1Model, isStage1ThinkingOff());
 
-                currentNote.status = 'completed';
-                currentNote.template = newTemplateKey;
-                currentNote.title = summaryData.title || currentNote.title;
-                currentNote.summaryData = summaryData;
-                currentNote.speakerMap = mergedSpeakerMap;
-                currentNote.actionStates = (summaryData.actionItems || []).map(() => false);
-                currentNote.tokenUsage = buildNoteTokenUsage(
-                    currentNote.tokenUsage?.stage1Model || null,
-                    currentNote.tokenUsage?.stage1 || null,
-                    modelId,
-                    usage
-                );
+                    const s1SpeakerMap = {};
+                    s1.transcript.forEach(t => { if (!s1SpeakerMap[t.speaker]) s1SpeakerMap[t.speaker] = t.speaker; });
+                    currentNote.status = 'stage1_done';
+                    currentNote.pipelineMode = 'two_stage';
+                    currentNote.template = newTemplateKey;
+                    currentNote.compactTranscript = s1.compactText;
+                    currentNote.speakerMap = s1SpeakerMap;
+                    currentNote.summaryData = {
+                        ...(currentNote.summaryData || {}),
+                        transcript: s1.transcript
+                    };
+                    currentNote.tokenUsage = buildNoteTokenUsage(stage1Model, s1.usage, null, null);
+                    await dbPutNote(currentNote).catch(() => {});
+
+                    setProcessingStep(3, 0, `Stage 2: วิเคราะห์และสรุปใหม่ (${shortModelName(modelId)})...`);
+                    const s2 = await runStage2Summarization({ ...currentNote, template: newTemplateKey, glossary: glossaryText }, apiKey, modelId);
+
+                    const mergedSpeakerMap = { ...s1SpeakerMap };
+                    (s2.summaryData.speakerBreakdown || []).forEach(sp => {
+                        if (!mergedSpeakerMap[sp.speaker]) mergedSpeakerMap[sp.speaker] = sp.speaker;
+                    });
+
+                    currentNote.status = 'completed';
+                    currentNote.title = s2.summaryData.title || currentNote.title;
+                    currentNote.summaryData = s2.summaryData;
+                    currentNote.speakerMap = mergedSpeakerMap;
+                    currentNote.actionStates = (s2.summaryData.actionItems || []).map(() => false);
+                    currentNote.tokenUsage = buildNoteTokenUsage(stage1Model, s1.usage, modelId, s2.usage);
+                    setProcessingStep(4, 100, 'กำลังบันทึกผลสรุปใหม่...');
+                } else {
+                    setProcessingStep(2, 0, `กำลังฟังเสียงและสรุปใหม่ด้วย ${shortModelName(modelId)}...`);
+                    const systemPrompt = buildSystemPrompt(newTemplateKey, glossaryText);
+                    const userTaskPrompt = summaryOnly
+                        ? 'ฟังเสียง แยกผู้พูด และสรุปใจความสำคัญ 5 Section แบบมีหลักฐานเวลา [MM:SS] ตาม JSON Schema ที่กำหนด (สรุปอย่างเดียว ไม่ต้องถอดคำพูดทั้งหมด)'
+                        : 'ถอดเสียง แยกผู้พูด พร้อมระบุเวลา และสรุปใจความสำคัญ 5 Section แบบมีหลักฐานเวลา [MM:SS] ตาม JSON Schema ที่กำหนด';
+
+                    const payload = {
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        contents: [{
+                            role: 'user',
+                            parts: [
+                                { text: userTaskPrompt },
+                                audioPart
+                            ]
+                        }],
+                        generationConfig: {
+                            responseMimeType: 'application/json',
+                            responseSchema: buildSummarySchema(!summaryOnly),
+                            thinkingConfig: buildThinkingConfig(modelId)
+                        }
+                    };
+
+                    const { json, usage } = await callGeminiWithThinkingFallback(modelId, apiKey, payload, 240000);
+                    const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) throw new Error('ไม่ได้รับผลลัพธ์จาก AI');
+                    const parsed = JSON.parse(rawText);
+
+                    setProcessingStep(3, 100, 'กำลังบันทึกผลสรุปใหม่...');
+                    const speakerMap = {};
+                    (parsed.speakerBreakdown || []).forEach(s => { speakerMap[s.speaker] = s.speaker; });
+                    (parsed.transcript || []).forEach(t => { if (!speakerMap[t.speaker]) speakerMap[t.speaker] = t.speaker; });
+
+                    currentNote.status = 'completed';
+                    currentNote.pipelineMode = 'single_stage';
+                    currentNote.template = newTemplateKey;
+                    currentNote.title = parsed.title || currentNote.title;
+                    currentNote.summaryData = parsed;
+                    currentNote.speakerMap = speakerMap;
+                    currentNote.actionStates = (parsed.actionItems || []).map(() => false);
+                    currentNote.tokenUsage = buildNoteTokenUsage(null, null, modelId, usage);
+                }
 
                 await dbPutNote(currentNote);
                 await refreshHistoryList().catch(() => {});
                 renderWorkspaceContent();
                 switchWorkspaceTab('brief');
-                showToast(`สรุปใหม่ในโหมด "${TEMPLATES[newTemplateKey].label}" เรียบร้อยแล้ว`, 'success');
+                showToast(`ฟังเสียงและสรุปใหม่ (${TEMPLATES[newTemplateKey].label}) เรียบร้อยแล้ว`, 'success');
             } catch (err) {
-                showToast(`สรุปใหม่ไม่สำเร็จ: ${err.message}`, 'error');
+                console.error('Audio Re-summarize Error:', err);
+                await dbPutNote(currentNote).catch(() => {});
+                await refreshHistoryList().catch(() => {});
+                renderWorkspaceContent();
+                showToast(`ฟังเสียงและสรุปใหม่ไม่สำเร็จ: ${err.message}`, 'error');
             } finally {
                 document.getElementById('viewProcessing').classList.add('hidden');
             }
