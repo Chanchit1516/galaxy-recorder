@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Galaxy Recorder</title>
+    <title>Nova Recorder</title>
 
     <!-- iOS PWA Meta Tags -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Galaxy Recorder">
+    <meta name="apple-mobile-web-app-title" content="Nova Recorder">
     <meta name="theme-color" content="#F3F1EA" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
 
@@ -154,7 +154,7 @@
         <header class="sticky top-0 z-30 bg-paper-bg/92 dark:bg-graphite-bg/92 backdrop-blur-md px-4 py-3 flex items-center justify-between border-b border-paper-border dark:border-graphite-border">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-vermilion dark:bg-vermilion-dark inline-block"></span>
-                <span class="font-mono text-sm font-bold tracking-wider uppercase">Galaxy Recorder</span>
+                <span class="font-mono text-sm font-bold tracking-wider uppercase">Nova Recorder</span>
             </div>
 
             <div class="flex items-center gap-1.5">
@@ -1006,7 +1006,7 @@
                 </div>
                 <button onclick="exportCurrentNotePackage()" class="w-full py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border hover:border-vermilion text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
                     <i data-lucide="package" class="w-3.5 h-3.5 text-vermilion dark:text-vermilion-dark"></i>
-                    <span>ส่งออกแพ็กเกจรวมเสียง (.monobrief.zip)</span>
+                    <span>ส่งออกแพ็กเกจรวมเสียง (.novarecorder.zip)</span>
                 </button>
                 <p class="text-[10px] text-center text-paper-muted dark:text-graphite-muted">ส่งไฟล์ .zip ผ่าน LINE / Messenger ได้เลย แล้วให้เพื่อนกด "นำเข้าไฟล์"</p>
             </div>
@@ -2807,11 +2807,11 @@
                 }
 
                 const zipBlob = buildStoreZipBlob(entries);
-                const safeTitle = (currentNote.title || 'mono_brief').replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_\- ]/g, '').trim() || 'mono_brief';
+                const safeTitle = (currentNote.title || 'nova_recorder').replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_\- ]/g, '').trim() || 'nova_recorder';
                 const url = URL.createObjectURL(zipBlob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `${safeTitle}.monobrief.zip`;
+                a.download = `${safeTitle}.novarecorder.zip`;
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
@@ -2819,8 +2819,8 @@
 
                 showToast(
                     audioBlob
-                        ? 'ส่งออกแพ็กเกจ (.monobrief.zip) รวมสรุปและคลิปเสียงแล้ว — ส่งทาง LINE/Messenger ได้เลย'
-                        : 'ส่งออกแพ็กเกจ (.monobrief.zip) แล้ว (ไม่มีไฟล์เสียงแนบ)',
+                        ? 'ส่งออกแพ็กเกจ (.novarecorder.zip) รวมสรุปและคลิปเสียงแล้ว — ส่งทาง LINE/Messenger ได้เลย'
+                        : 'ส่งออกแพ็กเกจ (.novarecorder.zip) แล้ว (ไม่มีไฟล์เสียงแนบ)',
                     'success'
                 );
             } catch (err) {
@@ -2829,7 +2829,7 @@
             }
         }
 
-        async function importMonoBriefPackage(file) {
+        async function importNovaRecorderPackage(file) {
             try {
                 if (file.size < 16) throw new Error('ไฟล์แพ็กเกจไม่สมบูรณ์');
                 const headBuf = await file.slice(0, 8).arrayBuffer();
@@ -2844,7 +2844,7 @@
                     const entries = await parseStoreZipFile(file);
                     const briefEntry = entries.find(e => e.name === 'brief.json' || e.name.endsWith('/brief.json'));
                     if (!briefEntry) throw new Error('ไม่พบไฟล์ brief.json ในแพ็กเกจ .zip');
-                    if (briefEntry.method !== 0) throw new Error('กรุณาใช้ไฟล์ .monobrief.zip ที่ส่งออกจากแอปโดยตรง');
+                    if (briefEntry.method !== 0) throw new Error('กรุณาใช้ไฟล์ .novarecorder.zip ที่ส่งออกจากแอปโดยตรง');
                     meta = JSON.parse(new TextDecoder().decode(await briefEntry.blob.arrayBuffer()));
                     const audioEntry = entries.find(e => e.name.startsWith('audio.') || /\/audio\./.test(e.name));
                     if (audioEntry && audioEntry.method === 0 && audioEntry.blob.size > 0) {
@@ -2886,7 +2886,7 @@
 
                 const importedNote = {
                     id: noteId,
-                    title: meta.title || file.name.replace(/\.monobrief(\.zip)?$/i, '').replace(/\.zip$/i, ''),
+                    title: meta.title || file.name.replace(/\.(novarecorder|monobrief)(\.zip)?$/i, '').replace(/\.zip$/i, ''),
                     createdAt: meta.createdAt || Date.now(),
                     durationSeconds: meta.durationSeconds || 0,
                     template: meta.template || 'meeting',
@@ -2927,7 +2927,7 @@
                 const text = await jsonFile.text();
                 const meta = JSON.parse(text);
                 if (!meta || !meta.summaryData) {
-                    throw new Error('ไฟล์ JSON นี้ไม่ใช่ข้อมูลสรุปจาก Galaxy Recorder');
+                    throw new Error('ไฟล์ JSON นี้ไม่ใช่ข้อมูลสรุปจาก Nova Recorder');
                 }
 
                 const noteId = meta.id || ('pkg_' + Date.now());
@@ -3278,8 +3278,8 @@
             }
 
             const lowerName = file.name.toLowerCase();
-            if (lowerName.endsWith('.monobrief') || lowerName.endsWith('.monobrief.zip') || lowerName.endsWith('.zip')) {
-                await importMonoBriefPackage(file);
+            if (lowerName.endsWith('.novarecorder') || lowerName.endsWith('.novarecorder.zip') || lowerName.endsWith('.monobrief') || lowerName.endsWith('.monobrief.zip') || lowerName.endsWith('.zip')) {
+                await importNovaRecorderPackage(file);
                 return;
             }
             if (file.size >= 12) {
@@ -3287,7 +3287,7 @@
                     const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
                     const isZipMagic = head[0] === 0x50 && head[1] === 0x4B && head[2] === 0x03 && head[3] === 0x04;
                     if (isZipMagic || String.fromCharCode(...head) === 'MONOBRF1') {
-                        await importMonoBriefPackage(file);
+                        await importNovaRecorderPackage(file);
                         return;
                     }
                 } catch {}
@@ -3645,7 +3645,7 @@
                 ? `\nบริบทและศัพท์เฉพาะที่ผู้ใช้ระบุ (ให้สะกดชื่อคนและคำเหล่านี้ให้ถูกต้องตามนี้): ${glossaryText}\n`
                 : '';
 
-            return `คุณคือบรรณาธิการถอดเสียงและสรุปบทสนทนาระดับมืออาชีพ (Galaxy Recorder)
+            return `คุณคือบรรณาธิการถอดเสียงและสรุปบทสนทนาระดับมืออาชีพ (Nova Recorder)
 ${tpl.instruction}${glossaryBlock}
 กฎเหล็ก (ห้ามฝ่าฝืน):
 1. กระชับ ไม่เกริ่นนำ (ห้ามขึ้นต้นด้วย "จากการฟังไฟล์เสียง...") และไม่เล่าซ้ำแบบก๊อปคำกันข้าม Section แต่ต้องเก็บสาระให้ครบตั้งแต่ต้นคลิป กลางคลิป จนถึงวินาทีสุดท้าย
@@ -4870,7 +4870,7 @@ ${sampleLines.join('\n')}
             const endLabel = durSec > 0 ? formatDuration(durSec) : 'นาทีสุดท้าย';
             const takeawayRange = getTakeawayRangeGuide(durMin);
 
-            return `คุณคือบรรณาธิการสรุปการประชุมระดับมืออาชีพ (Galaxy Recorder)
+            return `คุณคือบรรณาธิการสรุปการประชุมระดับมืออาชีพ (Nova Recorder)
 ${tpl.instruction}${glossaryBlock}
 ความยาวการประชุม: ~${durMin} นาที (00:00 ถึง ${endLabel})
 
@@ -4929,7 +4929,7 @@ ${segmentCompactText}`;
                 .map((s, idx) => `Part ${idx + 1} (${s.startLabel}–${s.endLabel})`)
                 .join(', ');
 
-            return `คุณคือบรรณาธิการสรุปการประชุมระดับมืออาชีพ (Galaxy Recorder)
+            return `คุณคือบรรณาธิการสรุปการประชุมระดับมืออาชีพ (Nova Recorder)
 ${tpl.instruction}${glossaryBlock}
 ความยาวการประชุม: ~${durMin} นาที (00:00 ถึง ${endLabel})
 ช่วงเวลาทั้งหมดที่ต้องสังเคราะห์ให้ครบ: ${partsList}
@@ -5939,7 +5939,7 @@ ${combinedDigests}`;
                 const payload = {
                     systemInstruction: {
                         parts: [{
-                            text: `คุณคือผู้ช่วยตอบคำถามจากบันทึกการประชุม (Galaxy Recorder)
+                            text: `คุณคือผู้ช่วยตอบคำถามจากบันทึกการประชุม (Nova Recorder)
 กฎการตอบ:
 1. ตอบเป็นภาษาไทยที่สั้น กระชับ ตรงประเด็น อิงจากข้อมูลในบทสนทนาเท่านั้น ห้ามมโนเอง
 2. ทุกครั้งที่อ้างอิงข้อมูลจากบทสนทนา ให้แนบเวลาในรูปแบบ [MM:SS] เช่น [04:15] เสมอ เพื่อให้ผู้ใช้กดข้ามไปฟังเสียงได้
@@ -6781,7 +6781,7 @@ ${combinedDigests}`;
             }
             const mime = currentNote.audioMimeType || '';
             const ext = mime.includes('webm') ? 'webm' : 'm4a';
-            const safeTitle = (currentNote.title || 'mono_brief').replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_\- ]/g, '').trim() || 'mono_brief';
+            const safeTitle = (currentNote.title || 'nova_recorder').replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_\- ]/g, '').trim() || 'nova_recorder';
             const url = URL.createObjectURL(playable.blob);
             const a = document.createElement('a');
             a.href = url;
