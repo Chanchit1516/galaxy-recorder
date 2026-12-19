@@ -214,7 +214,7 @@
                         id="glossaryInput"
                         rows="2"
                         oninput="updateGlossaryBadge()"
-                        placeholder="เช่น รายชื่อผู้เข้าประชุม: โอ๊ต, มุก, นัท / ศัพท์เฉพาะ: K8s, Kafka, Sprint 4 (ช่วยลดการสะกดชื่อคนและคำเทคนิคเพี้ยน)"
+                        placeholder="เช่น รายชื่อผู้เข้าประชุม: คุณเอ, คุณบี, คุณซี / ศัพท์เฉพาะ: API, Sprint 4 (ช่วยลดการสะกดชื่อคนและคำเทคนิคเพี้ยน)"
                         class="w-full px-3 py-2 rounded-lg bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs leading-relaxed focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink resize-none"
                     ></textarea>
                     <div class="flex justify-between items-center text-[10px] text-paper-muted dark:text-graphite-muted">
@@ -558,7 +558,7 @@
                     </div>
                     <div id="pendingNoteGlossaryWrap" class="hidden space-y-1">
                         <label for="pendingNoteGlossaryInput" class="block text-[10px] font-mono uppercase tracking-wider text-amber-800/80 dark:text-amber-300/80">รายชื่อผู้เข้าประชุม / ศัพท์เฉพาะ (ถ้ามี)</label>
-                        <input type="text" id="pendingNoteGlossaryInput" placeholder="เช่น ผู้พูด: พี่ตั้ว, มุก, โอ๊ต, แน็ก | ศัพท์: AIPN, CIPN, E-claim" class="w-full px-3 py-2 rounded-xl bg-paper-card dark:bg-graphite-card border border-amber-500/30 text-xs focus:outline-none focus:border-vermilion">
+                        <input type="text" id="pendingNoteGlossaryInput" placeholder="เช่น ผู้พูด: คุณเอ, คุณบี, คุณซี | ศัพท์: Project X, API, Q4" class="w-full px-3 py-2 rounded-xl bg-paper-card dark:bg-graphite-card border border-amber-500/30 text-xs focus:outline-none focus:border-vermilion">
                     </div>
                     <button type="button" onclick="retryCurrentNoteStage2()" class="w-full py-2.5 rounded-xl bg-vermilion dark:bg-vermilion-dark text-white text-xs font-semibold active:scale-95 transition">
                         รันสรุป Stage 2 อีกครั้ง (0 Audio Cost)
@@ -819,7 +819,7 @@
                     </div>
                     <div class="space-y-1">
                         <label for="localLlmInitialPromptInput" class="font-mono text-[10px] uppercase tracking-wider text-paper-muted dark:text-graphite-muted">INITIAL PROMPT (ศัพท์เฉพาะ/ชื่อคน - เสริม)</label>
-                        <input type="text" id="localLlmInitialPromptInput" placeholder="เช่น IPD, OPD, Claim Base, มุก, โอ๊ต (เว้นว่างได้)" class="w-full px-3 py-1.5 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-xs focus:outline-none">
+                        <input type="text" id="localLlmInitialPromptInput" placeholder="เช่น คุณเอ, คุณบี, Project X, API (เว้นว่างได้)" class="w-full px-3 py-1.5 rounded-lg bg-paper-card dark:bg-graphite-card border border-paper-border dark:border-graphite-border text-xs focus:outline-none">
                     </div>
                     <label class="flex items-center justify-between gap-2 pt-0.5 cursor-pointer select-none">
                         <span class="text-[11px] font-medium">ใช้ Voiceprints แยก/จำชื่อผู้พูด (<code class="font-mono">use_voiceprints</code>)</span>
@@ -936,7 +936,7 @@
 
             <div class="space-y-1">
                 <label for="resumGlossaryInput" class="text-[11px] font-mono uppercase tracking-wider text-paper-muted dark:text-graphite-muted">รายชื่อผู้เข้าประชุม / ศัพท์เฉพาะ (เสริม)</label>
-                <input type="text" id="resumGlossaryInput" placeholder="เช่น ผู้พูด: พี่ตั้ว, มุก, โอ๊ต | ศัพท์: AIPN, CIPN" class="w-full px-3 py-2 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs focus:outline-none focus:border-vermilion">
+                <input type="text" id="resumGlossaryInput" placeholder="เช่น ผู้พูด: คุณเอ, คุณบี, คุณซี | ศัพท์: Project X, API" class="w-full px-3 py-2 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-xs focus:outline-none focus:border-vermilion">
             </div>
 
             <div class="space-y-1.5">
@@ -1021,7 +1021,7 @@
         <div class="bg-paper-card dark:bg-graphite-card rounded-2xl border border-paper-border dark:border-graphite-border w-full max-w-sm p-5 space-y-4">
             <h3 class="font-mono text-sm font-bold uppercase tracking-wider">RENAME SPEAKER</h3>
             <p class="text-xs text-paper-muted dark:text-graphite-muted">ชื่อใหม่จะอัปเดตทั้งในหน้าสรุปและหน้าถอดเสียงทันที</p>
-            <input type="text" id="renameSpeakerInput" placeholder="เช่น คุณโอ๊ต, หัวหน้าทีม..." class="w-full px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-sm focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
+            <input type="text" id="renameSpeakerInput" placeholder="เช่น คุณเอ, หัวหน้าทีม..." class="w-full px-3.5 py-2.5 rounded-xl bg-paper-bg dark:bg-graphite-bg border border-paper-border dark:border-graphite-border text-sm focus:outline-none focus:border-paper-ink dark:focus:border-graphite-ink">
             <label class="flex items-center gap-2 text-xs text-paper-muted dark:text-graphite-muted cursor-pointer select-none">
                 <input type="checkbox" id="renameCascadeToggle" checked class="w-4 h-4 rounded accent-[#2F6F4E]">
                 <span>แทนที่ชื่อนี้ใน Action Items และข้อความสรุปด้วย</span>
